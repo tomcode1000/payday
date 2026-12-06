@@ -1,0 +1,201 @@
+// Home: your money, the latest payment, and the four doors (Save, Get paid, Ledger, Settings).
+
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { router, type Href } from 'expo-router'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { Pressable, View } from 'react-native'
+
+import { fromBaseUnits, USDC_DECIMALS } from '@/core/money'
+import { formatError } from '@/features/wallet/util/format-error'
+
+import { api } from '../api'
+import { getPushToken } from '../notifications'
+import { useSettings } from '../settings'
+import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
+import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
+import { OfflineState } from './states'
+import { Welcome } from './welcome'
+
+export function Home() {
+  return useOwner() ? <Connected /> : <Welcome />
+}
+
+function useRegistration() {
+  const owner = useOwner()
+  const { apiCluster } = usePaydayMode()
+  const s = useSettings()
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!owner) return
+    let stale = false
+    void (async () => {
+      const { token, reason } = await getPushToken()
+      try {
+        await api.register({ owner, cluster: apiCluster, pushToken: token, percentBps: s.percentBps, currency: s.currency, basket: [{ stockId: s.stockId, weightBps: 10_000 }] })
+        if (!stale) setNote(token ? null : (reason ?? 'Notifications are off.'))
+      } catch (e) {
+        if (!stale) setNote(formatError(e))
+      }
+    })()
+    return () => {
+      stale = true
+    }
+  }, [owner, apiCluster, s.percentBps, s.currency, s.stockId])
+  return note
+}
+
+function ago(ms: number) {
+  const m = Math.round((Date.now() - ms) / 60_000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m} min ago`
+  const h = Math.round(m / 60)
+  return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`
+}
+
+function Tile({ icon, title, note, href }: { icon: ComponentProps<typeof Ionicons>['name']; title: string; note: string; href: Href }) {
+  const c = useColors()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(href)}
+      style={({ pressed }) => ({ backgroundColor: c.card, borderColor: c.border, borderRadius: 20, borderWidth: 1, flex: 1, gap: 8, minHeight: 116, opacity: pressed ? 0.8 : 1, padding: 16 })}
+    >
+      <IconBubble name={icon} />
+      <T weight="bold">{title}</T>
+      <T muted numberOfLines={2} size={13}>
+        {note}
+      </T>
+    </Pressable>
+  )
+}
+
+function Connected() {
+  const c = useColors()
+  const owner = useOwner()!
+  const { mode } = usePaydayMode()
+  const s = useSettings()
+  const money = useMoney()
+  const holdings = useHoldings()
+  const events = useEvents()
+  const ledger = useLedger()
+  const stocks = useStocks()
+  const pushNote = useRegistration()
+  const qc = useQueryClient()
+  const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: 1 })
+  const [paying, setPaying] = useState(false)
+  const [payNote, setPayNote] = useState<string | null>(null)
+
+  // New payment in the log → refresh balances and the ledger.
+  const newest = events.data?.events[0]?.atMs ?? 0
+  const seen = useRef(0)
+  useEffect(() => {
+    if (seen.current && newest > seen.current) void qc.invalidateQueries({ predicate: (q) => ['holdings', 'ledger'].includes(String(q.queryKey[0])) })
+    seen.current = newest
+  }, [newest, qc])
+
+  if (health.isError) {
+    return (
+      <Screen>
+        <OfflineState detail={formatError(health.error)} onRetry={() => void health.refetch()} />
+      </Screen>
+    )
+  }
+
+  const total = (holdings.data?.usdc ?? 0) + (holdings.data?.stocksUsd ?? 0)
+  const lastPayment = events.data?.events.find((e) => e.kind === 'payment' && e.amount)
+  const lastUnsaved = lastPayment && ledger.data?.items.find((i) => i.signature === lastPayment.signature)?.status !== 'saved' ? lastPayment : undefined
+  const stock = stocks.data?.stocks.find((x) => x.id === s.stockId)
+  const skipped = ledger.data?.totals.skippedUsd ?? 0
+
+  async function simulate() {
+    setPaying(true)
+    setPayNote(null)
+    try {
+      await api.judgePay(owner, '500')
+      setPayNote('Sent. Your notification arrives in a few seconds.')
+      setTimeout(() => void qc.invalidateQueries(), 4000)
+    } catch (e) {
+      setPayNote(formatError(e))
+    } finally {
+      setPaying(false)
+    }
+  }
+
+  return (
+    <Screen right={mode === 'judge' ? <TestModePill /> : undefined}>
+      <View style={{ gap: 2 }}>
+        <T muted>Your money</T>
+        <T size={38} style={{ letterSpacing: -1, lineHeight: 46 }} weight="heavy">
+          {holdings.isLoading ? '…' : money.local(total)}
+        </T>
+        <T muted size={14}>{`${money.local(holdings.data?.usdc ?? 0)} cash · ${money.local(holdings.data?.stocksUsd ?? 0)} in stocks`}</T>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() =>
+          lastUnsaved ? router.push({ pathname: '/save', params: { payment: lastUnsaved.amount!, bps: String(s.percentBps), from: lastUnsaved.signature ?? '' } }) : router.push('/get-paid')
+        }
+        style={{ alignItems: 'center', backgroundColor: c.primary, borderRadius: 22, flexDirection: 'row', gap: 14, padding: 18 }}
+      >
+        <View style={{ alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, height: 48, justifyContent: 'center', width: 48 }}>
+          <Ionicons color={c.onPrimary} name={lastUnsaved ? 'cash' : 'qr-code'} size={24} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {lastUnsaved ? (
+            <>
+              <T color={c.onPrimary} size={13}>{`You got paid · ${ago(lastUnsaved.atMs)}`}</T>
+              <T color={c.onPrimary} size={22} weight="heavy">
+                {money.local(Number(fromBaseUnits(BigInt(lastUnsaved.amount!), USDC_DECIMALS)))}
+              </T>
+              <T color={c.onPrimary} size={13}>{`Save ${s.percentBps / 100}% into ${stock?.symbol ?? 'stocks'}`}</T>
+            </>
+          ) : (
+            <>
+              <T color={c.onPrimary} size={18} weight="bold">
+                Ready for payday
+              </T>
+              <T color={c.onPrimary} size={13}>
+                Share your code. We'll ask when the money lands.
+              </T>
+            </>
+          )}
+        </View>
+        <Ionicons color={c.onPrimary} name="chevron-forward" size={22} />
+      </Pressable>
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Tile href="/save" icon="wallet" note="Price checked first" title="Save" />
+        <Tile href="/get-paid" icon="qr-code" note="Show your QR code" title="Get paid" />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Tile href="/ledger" icon="document-text" note={skipped > 0 ? `${money.local(skipped)} skipped` : 'Saved and skipped'} title="Ledger" />
+        <Tile href="/settings" icon="settings" note={`Saving ${s.percentBps / 100}% · ${stock?.symbol ?? '…'}`} title="Settings" />
+      </View>
+
+      {mode === 'judge' ? (
+        <Card tone="mint">
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+            <Ionicons color={c.greenText} name="flask" size={20} />
+            <T weight="bold">Try it as a judge</T>
+          </View>
+          <T muted size={14}>
+            Get 500 test USDC on devnet, as if a client paid you. Then watch for the notification.
+          </T>
+          <Btn busy={paying} icon="send" kind="primary" label="Simulate a client payment" onPress={() => void simulate()} small />
+          {payNote ? <T size={13}>{payNote}</T> : null}
+        </Card>
+      ) : null}
+
+      {pushNote ? (
+        <T align="center" color={c.amber} size={13}>{`Notifications: ${pushNote}`}</T>
+      ) : null}
+      {holdings.error ? (
+        <T align="center" color={c.red} size={13}>
+          {formatError(holdings.error)}
+        </T>
+      ) : null}
+    </Screen>
+  )
+}

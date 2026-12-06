@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06T14:49:26.737Z",
-  "tests": 236,
-  "passed": 236,
+  "generatedAt": "2026-12-06T17:53:42.202Z",
+  "tests": 248,
+  "passed": 248,
   "failed": 0,
-  "files": 14,
-  "badge": "236 passing",
+  "files": 15,
+  "badge": "248 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,8 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 28,
-      "passed": 28
+      "tests": 32,
+      "passed": 32
     },
     {
       "file": "server/src/check.test.ts",
@@ -50,6 +50,11 @@
       "file": "src/core/fair-price.test.ts",
       "tests": 24,
       "passed": 24
+    },
+    {
+      "file": "src/core/ledger.test.ts",
+      "tests": 8,
+      "passed": 8
     },
     {
       "file": "src/core/market-hours.test.ts",

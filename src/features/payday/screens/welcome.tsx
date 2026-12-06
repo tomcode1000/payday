@@ -1,0 +1,108 @@
+// Welcome / connect. The hero is the product itself: the payday notification.
+
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useState } from 'react'
+import { View } from 'react-native'
+
+import { formatError } from '@/features/wallet/util/format-error'
+
+import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
+
+export function NotificationPreview() {
+  const c = useColors()
+  return (
+    <View style={{ backgroundColor: c.card, borderColor: c.border, borderRadius: 20, borderWidth: 1, gap: 10, padding: 16, shadowColor: '#0E7A4F', shadowOpacity: 0.12, shadowRadius: 18, elevation: 4 }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+        <Logo size={18} />
+        <T muted size={12}>
+          Payday · now
+        </T>
+      </View>
+      <View>
+        <T weight="bold">You got paid $500.</T>
+        <T muted size={14}>
+          Save 10% into the S&P 500?
+        </T>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {['Save 10%', 'Save 20%', 'Not now'].map((l) => (
+          <View key={l} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 999, flex: 1, paddingVertical: 8 }}>
+            <T size={13} weight="semibold">
+              {l}
+            </T>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+const FEATURES = [
+  { icon: 'flash' as const, label: 'One-tap\nsaving' },
+  { icon: 'shield-checkmark' as const, label: 'Fair price\ncheck' },
+  { icon: 'key' as const, label: 'Your keys,\nyour money' },
+]
+
+export function Welcome() {
+  const c = useColors()
+  const { connect } = useMobileWallet()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onConnect() {
+    setBusy(true)
+    setError(null)
+    try {
+      await connect()
+    } catch (e) {
+      const msg = formatError(e)
+      setError(/cancel/i.test(msg) ? 'You closed the wallet before approving. Try again when ready.' : msg)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Screen
+      bare
+      center
+      footer={
+        <>
+          <Btn busy={busy} icon="wallet" label="Connect wallet" onPress={() => void onConnect()} />
+          {error ? (
+            <T align="center" color={c.red} size={13}>
+              {error}
+            </T>
+          ) : null}
+          <T align="center" muted size={13}>
+            Opens Phantom, Solflare or your Seeker wallet. Starts in test mode, no real money.
+          </T>
+        </>
+      }
+    >
+      <View style={{ alignItems: 'center' }}>
+        <Wordmark size={30} />
+      </View>
+      <View style={{ gap: 12 }}>
+        <H1 align="center" style={{ fontSize: 40, lineHeight: 46 }}>
+          {'Get paid.\nKeep some.'}
+        </H1>
+        <T align="center" muted size={16}>
+          When USDC lands in your wallet, save a slice into US stocks in one tap. Payday checks the price first.
+        </T>
+      </View>
+      <NotificationPreview />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {FEATURES.map((f) => (
+          <View key={f.icon} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 16, flex: 1, gap: 6, paddingVertical: 14 }}>
+            <Ionicons color={c.greenText} name={f.icon} size={22} />
+            <T align="center" size={13} style={{ fontFamily: F.semibold }}>
+              {f.label}
+            </T>
+          </View>
+        ))}
+      </View>
+    </Screen>
+  )
+}

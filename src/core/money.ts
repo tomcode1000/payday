@@ -31,6 +31,7 @@ export function formatLocal(usd: number, ratePerUsd: number, currency: string, l
     return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency.toUpperCase(),
+      currencyDisplay: 'narrowSymbol',
       maximumFractionDigits: value >= 1000 ? 0 : 2,
     }).format(value)
   } catch {

@@ -60,7 +60,7 @@
     "userInterfaceStyle": "automatic",
     "web": {
       "favicon": "./assets/images/favicon.png",
-      "output": "static"
+      "output": "single"
     },
     "owner": "toleexxzy",
     "version": "0.1.0",

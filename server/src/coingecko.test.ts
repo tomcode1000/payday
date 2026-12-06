@@ -29,7 +29,7 @@ describe('CoinGecko client', () => {
     const { f } = fakeFetch(cgRoutes())
     const stocks = await new CoinGecko({ fetch: f }).listStocks()
     expect(stocks.map((s) => s.id)).toEqual([SPY.id, GLD.id])
-    expect(stocks[0]).toMatchObject({ symbol: 'SPYX', mint: SPY.mint, priceUsd: 733 })
+    expect(stocks[0]).toMatchObject({ symbol: 'SPYx', mint: SPY.mint, priceUsd: 733 })
     expect(stocks[1].volume24h).toBe(0)
   })
 

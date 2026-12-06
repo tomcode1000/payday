@@ -4,8 +4,11 @@
 import { address as toAddress } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { Platform } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+
+import { formatLocal } from '@/core/money'
 
 import { api } from './api'
 import { MAINNET_USDC, TOKEN_2022_PROGRAM, TOKEN_PROGRAM, type Mode } from './config'
@@ -18,9 +21,19 @@ export function usePaydayMode() {
   return { mode, apiCluster }
 }
 
+// Browser preview only (design checks): there is no wallet app in a browser, so a
+// read-only address stands in. Never used on a phone.
+// Opt in by opening the page once with ?preview (remembered for the browser tab).
+function previewOwner(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null
+  if (window.location.search.includes('preview')) window.sessionStorage.setItem('payday-preview', '1')
+  return window.sessionStorage.getItem('payday-preview') ? (process.env.EXPO_PUBLIC_PREVIEW_OWNER ?? null) : null
+}
+const PREVIEW_OWNER = previewOwner()
+
 export function useOwner(): string | null {
   const { account } = useMobileWallet()
-  return account ? String(account.address) : null
+  return account ? String(account.address) : PREVIEW_OWNER
 }
 
 export function useStocks() {
@@ -93,4 +106,32 @@ export function useHoldings() {
       return { usdc, stocks: held, stocksUsd: held.reduce((t, h) => t + h.valueUsd, 0) }
     },
   })
+}
+
+export function useLedger() {
+  const owner = useOwner()
+  const { apiCluster } = usePaydayMode()
+  const { stockId, percentBps } = useSettings()
+  return useQuery({
+    queryKey: ['ledger', owner, apiCluster, stockId, percentBps],
+    queryFn: () => api.ledger(owner!, apiCluster, stockId, percentBps),
+    enabled: Boolean(owner),
+    refetchInterval: 60_000,
+  })
+}
+
+export function useHistory(id: string, days: number) {
+  return useQuery({ queryKey: ['history', id, days], queryFn: () => api.history(id, days), staleTime: 30 * 60_000 })
+}
+
+/** Format a USD amount in the user's currency. */
+export function useMoney() {
+  const { currency } = useSettings()
+  const rate = useRate()
+  const perUsd = rate.data?.perUsd ?? 1
+  return {
+    currency,
+    local: (usd: number) => formatLocal(usd, currency === 'usd' ? 1 : perUsd, currency),
+    usd: (usd: number) => formatLocal(usd, 1, 'usd'),
+  }
 }

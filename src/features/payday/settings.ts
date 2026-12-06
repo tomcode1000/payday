@@ -11,12 +11,15 @@ export interface PaydaySettings {
   currency: string
   /** CoinGecko id of the stock to save into. */
   stockId: string
+  /** App theme. Light by default, as in the designs. */
+  theme: 'light' | 'dark'
 }
 
 export const DEFAULT_SETTINGS: PaydaySettings = {
   percentBps: 1000,
   currency: 'usd',
   stockId: 'sp500-xstock',
+  theme: 'light',
 }
 
 const storage = createMMKV({ id: 'payday-settings' })

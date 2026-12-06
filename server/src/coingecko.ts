@@ -125,7 +125,7 @@ export class CoinGecko {
       if (!mint || m.current_price == null) continue
       out.push({
         id: m.id,
-        symbol: m.symbol.toUpperCase(),
+        symbol: m.symbol.toUpperCase().replace(/X$/, 'x'),
         name: m.name,
         image: m.image,
         mint,

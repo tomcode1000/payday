@@ -3,6 +3,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { PublicKey, Transaction, type Connection } from '@solana/web3.js'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
+import { buildLedger } from '../../src/core/ledger'
 import { RuleError, validateRule } from '../../src/core/split'
 import { CheckError, runCheck, type CheckDeps, type CheckResult } from './check'
 import { CoinGeckoError } from './coingecko'
@@ -81,8 +82,11 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   }
 }
 
+// The app's browser preview runs on another origin. Nothing here uses cookies, so * is safe.
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
+
 const json = (res: ServerResponse, status: number, body: unknown) => {
-  res.writeHead(status, { 'content-type': 'application/json' })
+  res.writeHead(status, { 'content-type': 'application/json', ...CORS })
   res.end(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)))
 }
 
@@ -168,10 +172,42 @@ export function createApp(d: AppDeps): Server {
         cluster: cluster(body.cluster),
         signature: body.signature,
         amount: String(parseUsdc(body.usdc)),
-        detail: { stockId: String(body.stockId ?? ''), termsHash: String(body.termsHash ?? '') },
+        detail: {
+          stockId: String(body.stockId ?? ''),
+          termsHash: String(body.termsHash ?? ''),
+          ...(typeof body.from === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(body.from) ? { from: body.from } : {}),
+        },
         atMs: Date.now(),
       })
       return { ok: true }
+    },
+
+    // The Skipped ledger: every payment, saved or skipped, with skipped ones valued at today's CoinGecko price.
+    'GET /ledger': async (_req, url) => {
+      const owner = url.searchParams.get('owner')
+      if (!isPubkey(owner)) throw new HttpError(400, 'owner must be a wallet address')
+      const c = cluster(url.searchParams.get('cluster'))
+      const stockId = url.searchParams.get('stockId') ?? 'sp500-xstock'
+      if (!/^[a-z0-9-]{2,80}$/.test(stockId)) throw new HttpError(400, 'Bad stockId')
+      const bps = Number(url.searchParams.get('bps') ?? 1000)
+      if (!Number.isInteger(bps) || bps < 1 || bps > 10_000) throw new HttpError(400, 'Bad bps')
+      const events = d.store.events(owner, c)
+      const payments = events
+        .filter((e) => e.kind === 'payment' && e.signature && e.amount)
+        .slice(0, 20)
+        .map((e) => ({ signature: e.signature!, atMs: e.atMs, amount: BigInt(e.amount!) }))
+      const saves = events
+        .filter((e) => e.kind === 'save' && e.amount)
+        .map((e) => ({ from: typeof e.detail?.from === 'string' ? e.detail.from : undefined, atMs: e.atMs, amount: BigInt(e.amount!) }))
+      const savedFrom = new Set(saves.map((s) => s.from))
+      const priceAt = new Map<string, number>()
+      for (const p of payments) {
+        if (savedFrom.has(p.signature)) continue
+        const v = await d.cg.priceAt(stockId, p.atMs).catch(() => null)
+        if (v != null) priceAt.set(p.signature, v)
+      }
+      const now = (await d.cg.spot([stockId]).catch(() => new Map())).get(stockId)?.usd ?? null
+      return { stockId, priceNowUsd: now, ...buildLedger(payments, saves, bps, priceAt, now), attribution: 'Price data by CoinGecko' }
     },
 
     'POST /scan': async (req) => {
@@ -250,6 +286,10 @@ export function createApp(d: AppDeps): Server {
   }
 
   return createServer(async (req, res) => {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, CORS)
+      return res.end()
+    }
     const url = new URL(req.url ?? '/', 'http://local')
     const handler = routes[`${req.method} ${url.pathname}`]
     if (!handler) return json(res, 404, { error: 'Not found' })

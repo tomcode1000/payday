@@ -49,12 +49,22 @@ async function start(over: Partial<AppDeps> = {}, opts: { out?: string; impact?:
     const res = await fetch(base + path, { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) })
     return { status: res.status, body: (await res.json()) as Record<string, any> }
   }
-  return { call, sent, watched, d }
+  return { call, sent, watched, d, base }
 }
 
 const owner = OWNER.publicKey.toBase58()
 
 describe('routes', () => {
+  it('answers CORS preflight and sends CORS headers (browser preview)', async () => {
+    const { base } = await start()
+    const pre = await fetch(base + '/check', { method: 'OPTIONS' })
+    expect(pre.status).toBe(204)
+    expect(pre.headers.get('access-control-allow-origin')).toBe('*')
+    expect(pre.headers.get('access-control-allow-methods')).toContain('POST')
+    const get = await fetch(base + '/health')
+    expect(get.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
   it('GET /health', async () => {
     const { call } = await start()
     expect((await call('GET', '/health')).body).toEqual({ ok: true, judgeMode: true })
@@ -168,6 +178,41 @@ describe('routes', () => {
     expect((await call('POST', '/saved', { owner, cluster: 'mainnet', signature: sig, usdc: '50', stockId: SPY.id, termsHash: 'h' })).status).toBe(200)
     const ev = (await call('GET', `/events?owner=${owner}&cluster=mainnet`)).body.events
     expect(ev[0]).toMatchObject({ kind: 'save', signature: sig, amount: '50000000' })
+  })
+
+  it('GET /ledger: skipped payments are valued at CoinGecko prices, linked saves count as saved', async () => {
+    const { call, d } = await start()
+    d.cg.priceAt = async () => 600 // price at payment time; spot now is 733 (test helpers)
+    const paySkipped = '6'.repeat(88)
+    const paySaved = '7'.repeat(88)
+    d.store.log({ kind: 'payment', owner, cluster: 'mainnet', signature: paySkipped, amount: '500000000', atMs: NOW - 86_400_000 })
+    d.store.log({ kind: 'payment', owner, cluster: 'mainnet', signature: paySaved, amount: '200000000', atMs: NOW - 3_600_000 })
+    await call('POST', '/saved', { owner, cluster: 'mainnet', signature: '8'.repeat(88), usdc: '20', stockId: SPY.id, termsHash: 'h', from: paySaved })
+    const r = await call('GET', `/ledger?owner=${owner}&cluster=mainnet&stockId=${SPY.id}&bps=1000`)
+    expect(r.status).toBe(200)
+    const skipped = r.body.items.find((i: any) => i.signature === paySkipped)
+    expect(skipped).toMatchObject({ status: 'skipped', usd: 50 })
+    expect(skipped.wouldBeUsd).toBeCloseTo((50 * 733) / 600)
+    expect(r.body.items.find((i: any) => i.signature === paySaved)).toMatchObject({ status: 'saved', usd: 20 })
+    expect(r.body.totals.savedUsd).toBe(20)
+    expect(r.body.attribution).toMatch(/CoinGecko/)
+  })
+
+  it('GET /ledger validates input', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/ledger?owner=nope&cluster=mainnet')).status).toBe(400)
+    expect((await call('GET', `/ledger?owner=${owner}&cluster=mainnet&bps=0`)).status).toBe(400)
+    expect((await call('GET', `/ledger?owner=${owner}&cluster=mainnet&stockId=BAD!`)).status).toBe(400)
+    expect((await call('GET', `/ledger?owner=${owner}&cluster=moon`)).status).toBe(400)
+  })
+
+  it('POST /saved keeps a valid payment link and drops a junk one', async () => {
+    const { call } = await start()
+    await call('POST', '/saved', { owner, cluster: 'mainnet', signature: '5'.repeat(88), usdc: '1', from: 'junk' })
+    await call('POST', '/saved', { owner, cluster: 'mainnet', signature: '4'.repeat(88), usdc: '1', from: '3'.repeat(88) })
+    const ev = (await call('GET', `/events?owner=${owner}&cluster=mainnet`)).body.events
+    expect(ev.find((e: any) => e.signature === '5'.repeat(88)).detail.from).toBeUndefined()
+    expect(ev.find((e: any) => e.signature === '4'.repeat(88)).detail.from).toBe('3'.repeat(88))
   })
 
   it('POST /saved rejects junk signatures', async () => {

@@ -39,6 +39,23 @@ export interface PaydayEvent {
   atMs: number
 }
 
+export interface LedgerItem {
+  signature: string
+  atMs: number
+  status: 'saved' | 'skipped'
+  usd: number
+  wouldBeUsd: number | null
+  change: number | null
+}
+
+export interface Ledger {
+  stockId: string
+  priceNowUsd: number | null
+  items: LedgerItem[]
+  totals: { savedUsd: number; skippedUsd: number; wouldBeUsd: number; missedUsd: number }
+  attribution: string
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -75,8 +92,11 @@ export const api = {
     call<{ ok: true }>('/register', r),
   events: (owner: string, cluster: 'mainnet' | 'devnet') =>
     call<{ events: PaydayEvent[] }>(`/events?owner=${owner}&cluster=${cluster}`),
-  saved: (s: { owner: string; cluster: 'mainnet' | 'devnet'; signature: string; usdc: string; stockId: string; termsHash: string }) =>
+  saved: (s: { owner: string; cluster: 'mainnet' | 'devnet'; signature: string; usdc: string; stockId: string; termsHash: string; from?: string }) =>
     call<{ ok: true }>('/saved', s),
+  ledger: (owner: string, cluster: 'mainnet' | 'devnet', stockId: string, bps: number) =>
+    call<Ledger>(`/ledger?owner=${owner}&cluster=${cluster}&stockId=${encodeURIComponent(stockId)}&bps=${bps}`),
+  history: (id: string, days: number) => call<{ id: string; days: number; prices: [number, number][] }>(`/history?id=${encodeURIComponent(id)}&days=${days}`),
   scan: (owner: string, cluster: 'mainnet' | 'devnet') => call<{ found: number }>('/scan', { owner, cluster }),
   judgeConfig: () =>
     call<{ testUsdcMint: string; testStocks: Record<string, string>; treasury: string; note: string }>('/judge/config'),
