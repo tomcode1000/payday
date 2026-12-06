@@ -53,7 +53,7 @@ export class Watcher {
     this.subs.get(k)?.()
     this.subs.set(
       k,
-      chain.onAccountChange(ata, () => void this.scan(reg.owner, reg.cluster)),
+      chain.onAccountChange(ata, () => this.scanQuietly(reg.owner, reg.cluster)),
     )
   }
 
@@ -67,8 +67,13 @@ export class Watcher {
   /** Poll as a fallback for dropped websocket notifications. */
   startPolling(everyMs: number) {
     this.timer = setInterval(() => {
-      for (const reg of this.d.store.all()) void this.scan(reg.owner, reg.cluster)
+      for (const reg of this.d.store.all()) this.scanQuietly(reg.owner, reg.cluster)
     }, everyMs)
+  }
+
+  /** Background scans (poll, subscription): an RPC or network failure is logged and retried next poll, never fatal. */
+  private scanQuietly(owner: string, cluster: Cluster) {
+    this.scan(owner, cluster).catch((e: unknown) => console.warn(`scan failed (${cluster}), retrying next poll:`, e instanceof Error ? e.message : e))
   }
 
   /** Check a wallet's latest transactions. Returns how many payments were found. */

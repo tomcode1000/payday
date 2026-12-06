@@ -1,5 +1,5 @@
 import { Keypair } from '@solana/web3.js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ParsedTx } from '../../src/core/payment-detect'
 import type { ChainReader } from './chain'
 import type { PushMessage } from './push'
@@ -189,6 +189,33 @@ describe('Watcher', () => {
     await w.watch(store.get(OWNER, 'mainnet')!)
     await w.watch(store.get(OWNER, 'mainnet')!)
     expect(chain.listeners).toHaveLength(1)
+  })
+
+  it('a network failure during background polling is logged, not fatal', async () => {
+    const { chain, w } = setup()
+    chain.recentSignatures = async () => {
+      throw new TypeError('fetch failed')
+    }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    w.startPolling(5)
+    await new Promise((r) => setTimeout(r, 30))
+    w.unwatchAll()
+    expect(warn).toHaveBeenCalled()
+    expect(String(warn.mock.calls[0][0])).toContain('retrying next poll')
+    warn.mockRestore()
+  })
+
+  it('a failed scan from the subscription is logged, not fatal', async () => {
+    const { chain, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    chain.recentSignatures = async () => {
+      throw new TypeError('fetch failed')
+    }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    chain.listeners.forEach((l) => l())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 
   it('watches the USDC associated token account', () => {
