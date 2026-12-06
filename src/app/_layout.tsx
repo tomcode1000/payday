@@ -3,14 +3,16 @@ import '../global.css'
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, useFonts } from '@expo-google-fonts/inter'
 import * as SplashScreen from 'expo-splash-screen'
 import { Stack } from 'expo-router/stack'
-import { useEffect } from 'react'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useCallback, useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
 
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { setupNotifications, useNotificationRouting } from '@/features/payday/notifications'
-import { useSettings } from '@/features/payday/settings'
+import { updateSettings, useSettings } from '@/features/payday/settings'
 import { setTheme } from '@/features/shell/data-access/use-theme'
 import { useColors } from '@/features/payday/ui/kit'
+import { AnimatedSplash } from '@/features/payday/ui/splash'
 
 void SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -36,16 +38,36 @@ export default function Layout() {
 
 function Root() {
   const c = useColors()
-  const { percentBps, theme } = useSettings()
+  const { percentBps, theme, lastOwner } = useSettings()
+  const { account } = useMobileWallet()
+  const owner = account ? String(account.address) : null
   useNotificationRouting(percentBps)
+
+  // Remember a connected wallet, so a returning user's launch waits for it to be
+  // restored instead of flashing the welcome screen.
+  useEffect(() => {
+    if (owner && owner !== lastOwner) updateSettings({ lastOwner: owner })
+  }, [owner, lastOwner])
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setWaited(true), 2000)
+    return () => clearTimeout(t)
+  }, [])
+  const ready = !lastOwner || Boolean(owner) || waited
+  const [splash, setSplash] = useState(true)
+  const hideSplash = useCallback(() => setSplash(false), [])
+
   useEffect(() => setTheme(theme), [theme])
   useEffect(() => {
     void setupNotifications().catch(() => {})
   }, [])
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="save" />
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="save" />
+      </Stack>
+      {splash ? <AnimatedSplash onDone={hideSplash} ready={ready} /> : null}
+    </View>
   )
 }

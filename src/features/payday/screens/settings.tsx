@@ -152,7 +152,10 @@ export function Settings() {
 
       {owner ? (
         <Section icon="wallet" note={`${owner.slice(0, 6)}…${owner.slice(-6)}`} title="Wallet">
-          <Btn icon="log-out-outline" kind="outline" label="Disconnect" onPress={() => void disconnect()} small />
+          <Btn icon="log-out-outline" kind="outline" label="Disconnect" onPress={() => {
+              updateSettings({ lastOwner: null })
+              void disconnect()
+            }} small />
         </Section>
       ) : null}
 

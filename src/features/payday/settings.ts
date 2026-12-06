@@ -13,6 +13,8 @@ export interface PaydaySettings {
   stockId: string
   /** App theme. Light by default, as in the designs. */
   theme: 'light' | 'dark'
+  /** Last connected wallet; lets launch wait for it to be restored. Cleared on disconnect. */
+  lastOwner: string | null
 }
 
 export const DEFAULT_SETTINGS: PaydaySettings = {
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: PaydaySettings = {
   currency: 'usd',
   stockId: 'sp500-xstock',
   theme: 'light',
+  lastOwner: null,
 }
 
 const storage = createMMKV({ id: 'payday-settings' })
