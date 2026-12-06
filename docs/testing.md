@@ -45,3 +45,4 @@ The current count is in [`docs/assets/test-summary.json`](assets/test-summary.js
 
 - **Seen-payments table got slow at scale.** After 5,000 payments, every new one re-sorted the whole table. Found by `push-store.test.ts > bounds the seen table` timing out. Fixed: the table now trims to 4,000, so the sort runs about once per 1,000 payments.
 - **The weekend rule was wrong.** The eval showed that waiting for the reopen costs more on average, so the rule became information only. The tests now pin that behaviour.
+- **A broken pool was described as "the market moving".** In the 25-stock live run, SNDKX's 8× markup also came with the note "up 723% since Friday's close. That is the market moving". The note measured the quote against the close. It now measures CoinGecko's own price against the close, and stays silent for broken pools. Pinned by three tests in `fair-price.test.ts`.

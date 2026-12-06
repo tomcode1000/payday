@@ -1,6 +1,6 @@
 {
   "what": "Live Payday fair-price check on the top tokenized stocks (xStocks) on Solana",
-  "ranAt": "2026-12-06T13:12:37.170Z",
+  "ranAt": "2026-12-06T14:03:13.502Z",
   "usdcPerBuy": 50,
   "market": {
     "phase": "closed",
@@ -13,10 +13,10 @@
     "prices": "CoinGecko API (/simple/price, /coins/{id}/market_chart/range)"
   },
   "summary": {
-    "checked": 12,
-    "buy": 10,
-    "wait": 1,
-    "block": 1,
+    "checked": 25,
+    "buy": 18,
+    "wait": 3,
+    "block": 4,
     "errors": 0
   },
   "rows": [
@@ -25,15 +25,16 @@
       "symbol": "NVDAX",
       "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
       "verdict": "buy",
-      "effectiveUsd": 135.7084,
-      "coingeckoUsd": 135.6,
-      "coingeckoUpdatedAt": "2026-12-06T13:10:54.000Z",
+      "effectiveUsd": 135.684,
+      "coingeckoUsd": 135.64,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 139.1898,
-      "premiumVsCoinGeckoPct": 0.08,
-      "premiumVsLastClosePct": -2.501,
-      "priceImpactPct": 0.0173,
+      "premiumVsCoinGeckoPct": 0.032,
+      "premiumVsLastClosePct": -2.519,
+      "priceImpactPct": 0,
       "route": "Whirlpool",
       "reasons": [
+        "US market is shut; this stock is down 2.55% since Friday's close. That is the market moving, not a markup.",
         "Price is in line with the market."
       ]
     },
@@ -42,17 +43,16 @@
       "symbol": "STRCX",
       "mint": "Xs78JED6PFZxWc2wCEPspZW9kL3Se5J7L5TChKgsidH",
       "verdict": "wait",
-      "effectiveUsd": 99.3287,
-      "coingeckoUsd": 87.97,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 98.7392,
+      "coingeckoUsd": 87.85,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 87.103,
-      "premiumVsCoinGeckoPct": 12.912,
-      "premiumVsLastClosePct": 14.036,
-      "priceImpactPct": 0.2069,
+      "premiumVsCoinGeckoPct": 12.395,
+      "premiumVsLastClosePct": 13.359,
+      "priceImpactPct": 0.193,
       "route": "Raydium CLMM",
       "reasons": [
-        "You would pay 12.91% above CoinGecko's price.",
-        "The US market is shut and you would pay 14.04% above the last close; wait until it reopens after the weekend."
+        "You would pay 12.40% above CoinGecko's price."
       ]
     },
     {
@@ -60,13 +60,13 @@
       "symbol": "CRCLX",
       "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
       "verdict": "buy",
-      "effectiveUsd": 44.9091,
-      "coingeckoUsd": 44.86,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 44.6464,
+      "coingeckoUsd": 44.58,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
       "lastCloseUsd": 44.5795,
-      "premiumVsCoinGeckoPct": 0.109,
-      "premiumVsLastClosePct": 0.739,
-      "priceImpactPct": 0,
+      "premiumVsCoinGeckoPct": 0.149,
+      "premiumVsLastClosePct": 0.15,
+      "priceImpactPct": 0.145,
       "route": "Scorch",
       "reasons": [
         "Price is in line with the market."
@@ -77,14 +77,14 @@
       "symbol": "SPYX",
       "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
       "verdict": "buy",
-      "effectiveUsd": 733.1171,
-      "coingeckoUsd": 727.18,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 732.793,
+      "coingeckoUsd": 726.98,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 728.427,
-      "premiumVsCoinGeckoPct": 0.816,
-      "premiumVsLastClosePct": 0.644,
-      "priceImpactPct": 0,
-      "route": "Byreal",
+      "premiumVsCoinGeckoPct": 0.8,
+      "premiumVsLastClosePct": 0.599,
+      "priceImpactPct": 0.0007,
+      "route": "Raydium CLMM",
       "reasons": [
         "Price is in line with the market."
       ]
@@ -94,14 +94,14 @@
       "symbol": "QQQX",
       "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
       "verdict": "buy",
-      "effectiveUsd": 656.5229,
-      "coingeckoUsd": 653.53,
-      "coingeckoUpdatedAt": "2026-12-06T13:10:45.000Z",
+      "effectiveUsd": 655.834,
+      "coingeckoUsd": 653.47,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 655.3639,
-      "premiumVsCoinGeckoPct": 0.458,
-      "premiumVsLastClosePct": 0.177,
-      "priceImpactPct": 0,
-      "route": "Byreal > Whirlpool",
+      "premiumVsCoinGeckoPct": 0.362,
+      "premiumVsLastClosePct": 0.072,
+      "priceImpactPct": 0.0113,
+      "route": "Raydium CLMM > Whirlpool",
       "reasons": [
         "Price is in line with the market."
       ]
@@ -111,14 +111,14 @@
       "symbol": "SPCXX",
       "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
       "verdict": "buy",
-      "effectiveUsd": 133.459,
-      "coingeckoUsd": 133.36,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 132.9711,
+      "coingeckoUsd": 133.11,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 132.1071,
-      "premiumVsCoinGeckoPct": 0.074,
-      "premiumVsLastClosePct": 1.023,
-      "priceImpactPct": 0.0812,
-      "route": "GoonFi V2 > Byreal",
+      "premiumVsCoinGeckoPct": -0.104,
+      "premiumVsLastClosePct": 0.654,
+      "priceImpactPct": 0.0537,
+      "route": "GoonFi V2 > Raydium CLMM",
       "reasons": [
         "Price is in line with the market."
       ]
@@ -128,15 +128,16 @@
       "symbol": "MSTRX",
       "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
       "verdict": "buy",
-      "effectiveUsd": 62.3885,
-      "coingeckoUsd": 62.33,
-      "coingeckoUpdatedAt": "2026-12-06T13:10:45.000Z",
+      "effectiveUsd": 62.2258,
+      "coingeckoUsd": 62.38,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 64.4606,
-      "premiumVsCoinGeckoPct": 0.094,
-      "premiumVsLastClosePct": -3.214,
-      "priceImpactPct": 0.4841,
-      "route": "Hadron",
+      "premiumVsCoinGeckoPct": -0.247,
+      "premiumVsLastClosePct": -3.467,
+      "priceImpactPct": 0,
+      "route": "Deriverse > Raydium CLMM",
       "reasons": [
+        "US market is shut; this stock is down 3.23% since Friday's close. That is the market moving, not a markup.",
         "Price is in line with the market."
       ]
     },
@@ -145,13 +146,13 @@
       "symbol": "TSLAX",
       "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
       "verdict": "buy",
-      "effectiveUsd": 409.6426,
-      "coingeckoUsd": 410.75,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 409.8682,
+      "coingeckoUsd": 410.34,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:23.000Z",
       "lastCloseUsd": 410.829,
-      "premiumVsCoinGeckoPct": -0.27,
-      "premiumVsLastClosePct": -0.289,
-      "priceImpactPct": 0.0459,
+      "premiumVsCoinGeckoPct": -0.115,
+      "premiumVsLastClosePct": -0.234,
+      "priceImpactPct": 0.0208,
       "route": "Whirlpool",
       "reasons": [
         "Price is in line with the market."
@@ -162,14 +163,14 @@
       "symbol": "GOOGLX",
       "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
       "verdict": "buy",
-      "effectiveUsd": 284.5048,
-      "coingeckoUsd": 284.11,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 284.2793,
+      "coingeckoUsd": 284.17,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
       "lastCloseUsd": 285.9862,
-      "premiumVsCoinGeckoPct": 0.139,
-      "premiumVsLastClosePct": -0.518,
+      "premiumVsCoinGeckoPct": 0.038,
+      "premiumVsLastClosePct": -0.597,
       "priceImpactPct": 0,
-      "route": "Byreal",
+      "route": "Whirlpool",
       "reasons": [
         "Price is in line with the market."
       ]
@@ -179,14 +180,14 @@
       "symbol": "ANTX",
       "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
       "verdict": "buy",
-      "effectiveUsd": 126.2008,
-      "coingeckoUsd": 126.14,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 127.5787,
+      "coingeckoUsd": 127.44,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
       "lastCloseUsd": 126.2221,
-      "premiumVsCoinGeckoPct": 0.048,
-      "premiumVsLastClosePct": -0.017,
-      "priceImpactPct": 0.131,
-      "route": "GoonFi V2 > Manifest",
+      "premiumVsCoinGeckoPct": 0.109,
+      "premiumVsLastClosePct": 1.075,
+      "priceImpactPct": 0.0057,
+      "route": "GoonFi V2 > Raydium CLMM",
       "reasons": [
         "Price is in line with the market."
       ]
@@ -196,15 +197,16 @@
       "symbol": "INTCX",
       "mint": "XshPgPdXFRWB8tP1j82rebb2Q9rPgGX37RuqzohmArM",
       "verdict": "buy",
-      "effectiveUsd": 57.9011,
-      "coingeckoUsd": 57.85,
-      "coingeckoUpdatedAt": "2026-12-06T13:11:10.000Z",
+      "effectiveUsd": 57.6842,
+      "coingeckoUsd": 57.48,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
       "lastCloseUsd": 58.484,
-      "premiumVsCoinGeckoPct": 0.088,
-      "premiumVsLastClosePct": -0.997,
-      "priceImpactPct": 0.0085,
+      "premiumVsCoinGeckoPct": 0.355,
+      "premiumVsLastClosePct": -1.368,
+      "priceImpactPct": 0.5044,
       "route": "Raydium CLMM",
       "reasons": [
+        "US market is shut; this stock is down 1.72% since Friday's close. That is the market moving, not a markup.",
         "Price is in line with the market."
       ]
     },
@@ -213,17 +215,242 @@
       "symbol": "SNDKX",
       "mint": "Xswbpc8UqU6e1j9QZEWCjBMjyvz4twqD7PCy6j2e7jj",
       "verdict": "block",
-      "effectiveUsd": 842.4002,
+      "effectiveUsd": 841.7907,
       "coingeckoUsd": 98.43,
       "coingeckoUpdatedAt": "2026-12-06T08:02:10.000Z",
       "lastCloseUsd": 102.1975,
       "premiumVsCoinGeckoPct": null,
-      "premiumVsLastClosePct": 724.287,
-      "priceImpactPct": 0.0765,
+      "premiumVsLastClosePct": 723.69,
+      "priceImpactPct": 0.0044,
       "route": "Raydium CLMM > Raydium CLMM",
       "reasons": [
-        "CoinGecko price is 314 min old; not trusting it.",
-        "The US market is shut and you would pay 724.29% above the last close; wait until it reopens after the weekend."
+        "This pool's price is broken: 755.22% above the real price. Don't buy here.",
+        "CoinGecko price is 361 min old; not trusting it."
+      ]
+    },
+    {
+      "id": "apple-xstock",
+      "symbol": "AAPLX",
+      "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "verdict": "buy",
+      "effectiveUsd": 346.9185,
+      "coingeckoUsd": 346.87,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 347.2308,
+      "premiumVsCoinGeckoPct": 0.014,
+      "premiumVsLastClosePct": -0.09,
+      "priceImpactPct": 0,
+      "route": "Hadron",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "sk-hynix-xstock",
+      "symbol": "SKHYX",
+      "mint": "XsnhgGRQwhExfS2bmWzR6EYddKGPRGDEjeJsatkmKqU",
+      "verdict": "block",
+      "effectiveUsd": 141.5838,
+      "coingeckoUsd": 133.85,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
+      "lastCloseUsd": 132.4438,
+      "premiumVsCoinGeckoPct": 5.778,
+      "premiumVsLastClosePct": 6.901,
+      "priceImpactPct": 4.0677,
+      "route": "Raydium CLMM",
+      "reasons": [
+        "You would pay 5.78% above CoinGecko's price.",
+        "This buy moves the pool price by 4.07%; try a smaller amount."
+      ]
+    },
+    {
+      "id": "coinbase-xstock",
+      "symbol": "COINX",
+      "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
+      "verdict": "buy",
+      "effectiveUsd": 90.2067,
+      "coingeckoUsd": 90.19,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 91.3675,
+      "premiumVsCoinGeckoPct": 0.019,
+      "premiumVsLastClosePct": -1.271,
+      "priceImpactPct": 0,
+      "route": "Hadron",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "gold-xstock",
+      "symbol": "GLDX",
+      "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
+      "verdict": "buy",
+      "effectiveUsd": 347.9935,
+      "coingeckoUsd": 347.48,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
+      "lastCloseUsd": 346.7525,
+      "premiumVsCoinGeckoPct": 0.148,
+      "premiumVsLastClosePct": 0.358,
+      "priceImpactPct": 0.0019,
+      "route": "Whirlpool",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "amazon-xstock",
+      "symbol": "AMZNX",
+      "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+      "verdict": "buy",
+      "effectiveUsd": 253.1143,
+      "coingeckoUsd": 253.01,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 254.3333,
+      "premiumVsCoinGeckoPct": 0.041,
+      "premiumVsLastClosePct": -0.479,
+      "priceImpactPct": 0.2445,
+      "route": "Hadron",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "meta-xstock",
+      "symbol": "METAX",
+      "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+      "verdict": "buy",
+      "effectiveUsd": 621.0099,
+      "coingeckoUsd": 621.19,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 627.583,
+      "premiumVsCoinGeckoPct": -0.029,
+      "premiumVsLastClosePct": -1.047,
+      "priceImpactPct": 0,
+      "route": "Hadron",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "robinhood-xstock",
+      "symbol": "HOODX",
+      "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
+      "verdict": "buy",
+      "effectiveUsd": 68.6139,
+      "coingeckoUsd": 68.55,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 69.074,
+      "premiumVsCoinGeckoPct": 0.093,
+      "premiumVsLastClosePct": -0.666,
+      "priceImpactPct": 1.2235,
+      "route": "Byreal",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "tqqq-xstock",
+      "symbol": "TQQQX",
+      "mint": "XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc",
+      "verdict": "block",
+      "effectiveUsd": 99.5609,
+      "coingeckoUsd": 47.33,
+      "coingeckoUpdatedAt": "2026-12-06T08:02:10.000Z",
+      "lastCloseUsd": 49.6341,
+      "premiumVsCoinGeckoPct": null,
+      "premiumVsLastClosePct": 100.59,
+      "priceImpactPct": 0.5173,
+      "route": "Raydium CLMM > Whirlpool",
+      "reasons": [
+        "This pool's price is broken: 110.35% above the real price. Don't buy here.",
+        "CoinGecko price is 362 min old; not trusting it."
+      ]
+    },
+    {
+      "id": "microsoft-xstock",
+      "symbol": "MSFTX",
+      "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
+      "verdict": "buy",
+      "effectiveUsd": 451.7556,
+      "coingeckoUsd": 448.81,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 450.9164,
+      "premiumVsCoinGeckoPct": 0.656,
+      "premiumVsLastClosePct": 0.186,
+      "priceImpactPct": 0.1776,
+      "route": "Hadron",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "amd-xstock",
+      "symbol": "AMDX",
+      "mint": "XsXcJ6GZ9kVnjqGsjBnktRcuwMBmvKWh8S93RefZ1rF",
+      "verdict": "buy",
+      "effectiveUsd": 450.497,
+      "coingeckoUsd": 447.96,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 451.16,
+      "premiumVsCoinGeckoPct": 0.566,
+      "premiumVsLastClosePct": -0.147,
+      "priceImpactPct": 0,
+      "route": "Denali > Whirlpool",
+      "reasons": [
+        "Price is in line with the market."
+      ]
+    },
+    {
+      "id": "marvell-xstock",
+      "symbol": "MRVLX",
+      "mint": "XsuxRGDzbLjnJ72v74b7p9VY6N66uYgTCyfwwRjVCJA",
+      "verdict": "block",
+      "effectiveUsd": 155.9127,
+      "coingeckoUsd": 149.32,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 152.6706,
+      "premiumVsCoinGeckoPct": 4.415,
+      "premiumVsLastClosePct": 2.124,
+      "priceImpactPct": 7.7288,
+      "route": "Meteora DLMM",
+      "reasons": [
+        "You would pay 4.42% above CoinGecko's price.",
+        "This buy moves the pool price by 7.73%; try a smaller amount.",
+        "US market is shut; this stock is down 2.19% since Friday's close. That is the market moving, not a markup."
+      ]
+    },
+    {
+      "id": "broadcom-xstock",
+      "symbol": "AVGOX",
+      "mint": "XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo",
+      "verdict": "wait",
+      "effectiveUsd": 316.5159,
+      "coingeckoUsd": 312.36,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:46.000Z",
+      "lastCloseUsd": 315.1679,
+      "premiumVsCoinGeckoPct": 1.33,
+      "premiumVsLastClosePct": 0.428,
+      "priceImpactPct": 0,
+      "route": "Meteora DLMM",
+      "reasons": [
+        "You would pay 1.33% above CoinGecko's price."
+      ]
+    },
+    {
+      "id": "tsmc-xstock",
+      "symbol": "TSMX",
+      "mint": "XsafvsGtzFqqHgTnA3aPC83EAMkacU5mcGtcSayhpVV",
+      "verdict": "wait",
+      "effectiveUsd": 360.5013,
+      "coingeckoUsd": 355.85,
+      "coingeckoUpdatedAt": "2026-12-06T14:01:35.000Z",
+      "lastCloseUsd": 358.4002,
+      "premiumVsCoinGeckoPct": 1.307,
+      "premiumVsLastClosePct": 0.586,
+      "priceImpactPct": 0.3913,
+      "route": "Manifest",
+      "reasons": [
+        "You would pay 1.31% above CoinGecko's price."
       ]
     }
   ]

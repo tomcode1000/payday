@@ -16,19 +16,21 @@ npx tsx src/scripts/sweep.ts 12 50 # live check of the top 12 stocks (needs netw
 
 ## 1. Live check: quotes compared with CoinGecko's price at the same moment
 
-On Sunday 6 Dec 2026, with the US market shut, we priced a $50 buy of each of the 12 largest tokenized stocks on Solana. We took the real Jupiter quote, compared it with CoinGecko's price at the same moment, and ran it through Payday's rules.
+On Sunday 6 Dec 2026 (14:03 UTC, US market shut), we priced a $50 buy of each of the **25 largest tokenized stocks on Solana**. We took the real Jupiter quote, compared it with CoinGecko's price at the same moment (CoinGecko API key), and ran it through Payday's rules.
 
 Saved run: [`docs/runs/2026-12-06-live-fair-price-sweep.json`](runs/2026-12-06-live-fair-price-sweep.json)
 
-| Result | Count | What happened |
+| Result | Count | Stocks and why |
 |---|---|---|
-| Buy | 10 of 12 | The quote was within 1% of CoinGecko (most within 0.2%). |
-| Wait | 1 (STRCX) | Jupiter's best route charged **12.9% above CoinGecko's price**: $99.33 a token when the market said $87.97. On $50 that is $5.65 lost. |
-| Block | 1 (SNDKX) | The best route went through a thin pool at **$842 a token, when CoinGecko and Friday's close both said about $100**: an 8× overpay. |
+| Buy | 18 of 25 | The quote was within 1% of CoinGecko, mostly within 0.2% (S&P 500, Nasdaq, Apple, Nvidia, Tesla, gold, …). |
+| Wait | 3 | **STRCX 12.4% above CoinGecko** ($98.74 vs $87.95: $6.20 lost on $50); AVGOX 1.33%; TSMX 1.31%. |
+| Block | 4 | **SNDKX: a broken pool at $842 a token, real price about $100 (8×).** **TQQQX: a broken pool at 2.1× the real price.** SKHYX and MRVLX: over 1% above CoinGecko, and the buy would move the pool by 4.1% and 7.7%. |
 
-After this run we added a broken-pool rule. Any quote more than 25% away from a known real price (CoinGecko, even if a few hours old, or the last close) is blocked with "this pool's price is broken". The SNDKX case is now a test in [`src/core/fair-price.test.ts`](../src/core/fair-price.test.ts).
+So **7 of the 25 biggest stocks** would have overcharged a $50 buyer at that moment, two of them absurdly so. A wallet that just takes the best route signs all seven.
 
-The saved run's reason text comes from the earlier version of the rules, which still had the weekend rule from section 2.
+Two rules came out of these runs, each now pinned by a test in [`src/core/fair-price.test.ts`](../src/core/fair-price.test.ts):
+- **Broken-pool block:** any quote more than 25% away from a known real price (CoinGecko, even if hours old, or the last close) is blocked.
+- **The "market moved" note uses CoinGecko's price against the close, never the quote.** An earlier version measured the quote, so it once called SNDKX's 8× markup "the market moving". The run above uses the fixed version.
 
 ## 2. A rule we tested and dropped: "wait for the market to reopen"
 

@@ -57,6 +57,8 @@ export interface FairPriceResult {
   premiumVsSpot: number | null
   /** Effective price vs the last close; only set while the market is closed. */
   premiumVsClose: number | null
+  /** The market's own move since the last close (CoinGecko price vs close); closed market + fresh price only. */
+  marketMoveSinceClose: number | null
   reasons: string[]
 }
 
@@ -71,7 +73,7 @@ export function checkFairPrice(input: FairPriceInput, limits: FairPriceLimits = 
   }
 
   if (input.usdcIn <= 0n || input.stockOut <= 0n) {
-    return { verdict: 'block', effectiveUsd: 0, premiumVsSpot: null, premiumVsClose: null, reasons: ['Empty quote.'] }
+    return { verdict: 'block', effectiveUsd: 0, premiumVsSpot: null, premiumVsClose: null, marketMoveSinceClose: null, reasons: ['Empty quote.'] }
   }
 
   const effectiveUsd = Number(input.usdcIn) / 1e6 / (Number(input.stockOut) / 10 ** input.stockDecimals)
@@ -96,25 +98,32 @@ export function checkFairPrice(input: FairPriceInput, limits: FairPriceLimits = 
     reasons.push(`This buy moves the pool price by ${pct(input.priceImpact)}; try a smaller amount.`)
   }
 
-  let premiumVsClose: number | null = null
-  if (input.market.phase === 'closed' && input.closeUsd != null && input.closeUsd > 0) {
-    premiumVsClose = effectiveUsd / input.closeUsd - 1
-    if (Math.abs(premiumVsClose) > limits.closedMoveNote) {
-      const since = input.market.reason === 'weekend' ? "Friday's close" : 'the last close'
-      const dir = premiumVsClose > 0 ? 'up' : 'down'
-      reasons.push(`US market is shut; this stock is ${dir} ${pct(Math.abs(premiumVsClose))} since ${since}. That is the market moving, not a markup.`)
-    }
-  }
+  const closed = input.market.phase === 'closed' && input.closeUsd != null && input.closeUsd > 0
+  const premiumVsClose = closed ? effectiveUsd / (input.closeUsd as number) - 1 : null
 
   // Broken pool: compare against any real price we have, even a stale one or
   // the last close. A gap this large is never a fair price.
   const refs = [input.spotUsd, input.closeUsd].filter((x): x is number => x != null && x > 0)
   const worst = refs.length ? Math.max(...refs.map((r) => effectiveUsd / r - 1)) : null
-  if (worst != null && worst > limits.brokenPoolGap) {
+  const broken = worst != null && worst > limits.brokenPoolGap
+  if (broken) {
     raise('block')
-    reasons.unshift(`This pool's price is broken: ${pct(worst)} above the real price. Don't buy here.`)
+    reasons.unshift(`This pool's price is broken: ${pct(worst as number)} above the real price. Don't buy here.`)
+  }
+
+  // The market's own move while the US market is shut: CoinGecko's fresh price
+  // vs the last close. The quote is not used here, so a pool markup is never
+  // mistaken for a market move.
+  let marketMoveSinceClose: number | null = null
+  if (closed && premiumVsSpot != null && input.spotUsd != null) {
+    marketMoveSinceClose = input.spotUsd / (input.closeUsd as number) - 1
+    if (!broken && Math.abs(marketMoveSinceClose) > limits.closedMoveNote) {
+      const since = input.market.reason === 'weekend' ? "Friday's close" : 'the last close'
+      const dir = marketMoveSinceClose > 0 ? 'up' : 'down'
+      reasons.push(`US market is shut; this stock is ${dir} ${pct(Math.abs(marketMoveSinceClose))} since ${since}. That is the market moving, not a markup.`)
+    }
   }
 
   if (verdict === 'buy') reasons.push('Price is in line with the market.')
-  return { verdict, effectiveUsd, premiumVsSpot, premiumVsClose, reasons }
+  return { verdict, effectiveUsd, premiumVsSpot, premiumVsClose, marketMoveSinceClose, reasons }
 }

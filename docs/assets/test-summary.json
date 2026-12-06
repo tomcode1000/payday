@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06T13:38:35.329Z",
-  "tests": 211,
-  "passed": 211,
+  "generatedAt": "2026-12-06T14:04:12.074Z",
+  "tests": 213,
+  "passed": 213,
   "failed": 0,
   "files": 12,
-  "badge": "211 passing",
+  "badge": "213 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -43,8 +43,8 @@
     },
     {
       "file": "src/core/fair-price.test.ts",
-      "tests": 22,
-      "passed": 22
+      "tests": 24,
+      "passed": 24
     },
     {
       "file": "src/core/market-hours.test.ts",

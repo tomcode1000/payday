@@ -51,13 +51,13 @@ describe('checkFairPrice', () => {
     const r = checkFairPrice({ ...base, market: WEEKEND, spotUsd: 733, closeUsd: 715 })
     expect(r.verdict).toBe('buy')
     expect(r.premiumVsClose).toBeCloseTo(0.0254, 3)
-    expect(r.reasons.join(' ')).toMatch(/up 2.54% since Friday's close/)
+    expect(r.reasons.join(' ')).toMatch(/up 2.52% since Friday's close/)
     expect(r.reasons.join(' ')).toMatch(/not a markup/)
   })
 
   it('explains a weekend drop too', () => {
     const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: 760 })
-    expect(r.reasons.join(' ')).toMatch(/down 3.53%/)
+    expect(r.reasons.join(' ')).toMatch(/down 3.55%/)
   })
 
   it('small moves since the close are not mentioned', () => {
@@ -132,6 +132,21 @@ describe('checkFairPrice', () => {
     })
     expect(r.verdict).toBe('block')
     expect(r.reasons[0]).toMatch(/pool's price is broken/)
+    // A broken pool is never described as "the market moving" (bug found in the 25-stock live run).
+    expect(r.reasons.join(' ')).not.toMatch(/market moving/)
+  })
+
+  it('the market-move note uses CoinGecko vs the close, not the quote (STRCX: 12% markup, market flat)', () => {
+    const r = checkFairPrice({ ...base, usdcIn: 50_000_000n, stockOut: 50_638_000n, spotUsd: 87.95, closeUsd: 87.1, market: WEEKEND })
+    expect(r.verdict).toBe('wait')
+    expect(r.marketMoveSinceClose!).toBeCloseTo(0.0098, 3)
+    expect(r.reasons.join(' ')).not.toMatch(/market moving/)
+  })
+
+  it('no market-move note when the CoinGecko price is stale', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: 600, spotUpdatedAtMs: NOW - 3600_000 })
+    expect(r.marketMoveSinceClose).toBeNull()
+    expect(r.reasons.join(' ')).not.toMatch(/market moving/)
   })
 
   it('blocks a broken pool while the market is open', () => {

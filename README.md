@@ -20,7 +20,7 @@ Every claim below links to evidence you can check yourself.
 
 | Claim | Evidence |
 |---|---|
-| Payday catches overpriced buys that other wallets would sign | Live run on 6 Dec 2026: the best Jupiter route for **STRCX was 12.9% over CoinGecko's price**, and **SNDKX routed through a pool at $842 a token when the real price was about $100** (8×). [Saved run](docs/runs/2026-12-06-live-fair-price-sweep.json) · [write-up](docs/eval.md#1-live-check-quotes-compared-with-coingeckos-price-at-the-same-moment) |
+| Payday catches overpriced buys that other wallets would sign | Live run on 6 Dec 2026 over the 25 biggest tokenized stocks: **7 would have overcharged a $50 buyer**. STRCX was 12.4% over CoinGecko's price; **SNDKX routed through a pool at $842 a token when the real price was about $100 (8×)**; TQQQX was 2.1×. [Saved run](docs/runs/2026-12-06-live-fair-price-sweep.json) · [write-up](docs/eval.md#1-live-check-quotes-compared-with-coingeckos-price-at-the-same-moment) |
 | Every rule is measured, including one we dropped | 90 days of CoinGecko hourly data over 16,202 closed-market hours showed "wait for Monday" **loses 1.9% on average**, so we removed it. [Eval](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen) · [raw CoinGecko data](eval/data/) · [results JSON](docs/assets/eval-results.json) |
 | Every rule, money path and failure path is tested | [Test guide](docs/testing.md) · [test count](docs/assets/test-summary.json) · [CI runs](https://github.com/tomcode1000/payday/actions) |
 | CoinGecko data is at the core, not decoration | [How the CoinGecko API is used](#how-the-coingecko-api-is-used) · [client](server/src/coingecko.ts) |
@@ -43,7 +43,7 @@ Every claim below links to evidence you can check yourself.
 
 Millions of people outside the US are paid in USDC: freelancers, remote workers, creators. Most cannot open a US brokerage account. Tokenized stocks on Solana (xStocks: S&P 500, Nasdaq, Apple, Nvidia, gold and more) fix access: anyone outside the US can hold them in a normal wallet. But nobody makes saving into them a habit, so the money sits in USDC or gets spent.
 
-Buying them is also easy to get wrong. These tokens trade around the clock in pools of very different depth, and the best on-chain route can be far above the real market price. Our live run found a 12.9% markup and an 8× broken pool among the 12 biggest stocks.
+Buying them is also easy to get wrong. These tokens trade around the clock in pools of very different depth, and the best on-chain route can be far above the real market price. Our live run found 7 of the 25 biggest stocks overcharging at that moment, including a 12.4% markup and an 8× broken pool.
 
 ## How it works
 
@@ -51,7 +51,7 @@ Buying them is also easy to get wrong. These tokens trade around the clock in po
 2. **Push.** Seconds later: *"You got paid $500 (₦725,250). Save 10% ($50) into stocks?"* with Save buttons on the notification.
 3. **Check.** Payday prices the buy with a real Jupiter quote and compares it with CoinGecko's price at the same moment:
    - within 1% of CoinGecko: **buy**;
-   - more than 1% over: **wait** ("you'd pay 12.9% above the market");
+   - more than 1% over: **wait** ("you'd pay 12.4% above the market");
    - 25%+ off any real price, CoinGecko data over 10 minutes old, or price impact over 2%: **blocked**;
    - market shut: the move since the last close is **explained, never held against you** ([why](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen)).
 4. **Sign.** Your wallet (Phantom, Solflare, Seed Vault) signs through Mobile Wallet Adapter. Payday never holds keys or money.
