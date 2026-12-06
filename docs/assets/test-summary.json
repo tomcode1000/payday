@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06T14:04:12.074Z",
-  "tests": 213,
-  "passed": 213,
+  "generatedAt": "2026-12-06T14:49:26.737Z",
+  "tests": 236,
+  "passed": 236,
   "failed": 0,
-  "files": 12,
-  "badge": "213 passing",
+  "files": 14,
+  "badge": "236 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -42,6 +42,11 @@
       "passed": 16
     },
     {
+      "file": "src/core/app-logic.test.ts",
+      "tests": 14,
+      "passed": 14
+    },
+    {
       "file": "src/core/fair-price.test.ts",
       "tests": 24,
       "passed": 24
@@ -60,6 +65,11 @@
       "file": "src/core/payment-detect.test.ts",
       "tests": 13,
       "passed": 13
+    },
+    {
+      "file": "src/core/solana-pay.test.ts",
+      "tests": 9,
+      "passed": 9
     },
     {
       "file": "src/core/split.test.ts",

@@ -40,7 +40,7 @@ const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
 export const DEFAULT_CLUSTERS = [
   {
     id: 'solana:devnet' as SolanaClusterId,
-    label: 'Devnet',
+    label: 'Devnet (Judge mode)',
     url: 'https://api.devnet.solana.com',
   },
   {
@@ -55,8 +55,8 @@ export const DEFAULT_CLUSTERS = [
   },
   {
     id: 'solana:mainnet' as SolanaClusterId,
-    label: 'Mainnet',
-    url: '',
+    label: 'Mainnet (real money)',
+    url: 'https://api.mainnet-beta.solana.com',
   },
 ] as const satisfies readonly Omit<AppCluster, 'isEnabled'>[]
 

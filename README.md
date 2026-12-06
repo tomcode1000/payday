@@ -37,7 +37,9 @@ Every claim below links to evidence you can check yourself.
 | Mainnet buys of real tokenized stocks (xStocks) | **Live**: real money, signed in your own wallet |
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in Judge mode | **Simulated** by a demo client wallet that sends devnet test USDC |
-| App screens, push buttons, QR/NFC "get paid", widget | 🚧 in progress |
+| App screens: home, save (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
+| Push with Save 10% / Save 20% / Not now buttons | Built; Android delivery needs Firebase (FCM) credentials, being set up |
+| NFC tap-to-pay, home-screen widget | 🚧 not built yet |
 
 ## The problem
 
@@ -78,7 +80,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
 - **Seeker Genesis Token** check ("Seeker verified" badge) and `.skr` domain display, from the template's Solana Mobile packages.
-- Phone-only features: push notifications with action buttons, QR and NFC payment requests, a home-screen widget (🚧 in progress).
+- Phone-only features: push notifications with Save buttons that open the save screen, and a Solana Pay QR code to get paid. NFC tap-to-pay and a home-screen widget are 🚧 not built yet.
 
 ## How Solana is used
 
@@ -90,8 +92,8 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 For judges who want to try everything with a test wallet and no money:
 
-1. In the app, turn on **Judge mode** (devnet).
-2. Tap **Get paid (demo)**: a demo client wallet sends you 500 test USDC on devnet.
+1. The app starts in **Judge mode** (Settings → Network → Devnet). The home screen shows a "Judge mode · devnet" label.
+2. Tap **Simulate a client payment**: the server's devnet treasury sends you 500 test USDC.
 3. The push arrives: *"You got paid $500. Save 10%?"*
 4. Tap **Save**: Payday runs the real fair-price check on live mainnet data, then your wallet signs a devnet buy that swaps test USDC for test stock tokens at CoinGecko's live price. The server pays the fee, so you need no devnet SOL.
 
@@ -104,13 +106,15 @@ Needs Node 22 and an Android phone or emulator. The app uses native modules, so 
 cd server
 cp .env.example .env        # add your CoinGecko key
 npm install
+npm run judge:setup         # devnet treasury + test mints -> data/judge-mints.json
+                            # (if the faucet refuses, fund the printed address at faucet.solana.com, then re-run)
 npm start                   # http://localhost:8787
 
 # app
 cd ..
 npm install
 npx eas-cli build --profile development --platform android   # cloud build of the dev APK
-npm run dev                 # start Metro, open the app on your phone
+EXPO_PUBLIC_API_URL=http://<your-PC-LAN-IP>:8787 npm run dev   # start Metro, open the app on your phone
 ```
 
 Checks:
@@ -126,8 +130,9 @@ cd server && npm run sweep   # live price check of the top stocks right now
 
 ```
 src/core/        rules shared by app and server: fair price, market hours, split, payment detection
-src/app/         Expo Router screens (from the Solana Mobile template)
-src/features/    app features (wallet, cluster, settings)
+src/app/         Expo Router screens: home, save, get-paid, settings
+src/features/payday/  Payday app: server client, settings, wallet signing, notifications, screens
+src/features/    template features kept: wallet, cluster, settings shell
 server/src/      CoinGecko proxy, Jupiter, payment watcher, push, Judge mode, HTTP routes
 eval/            offline evals + saved CoinGecko data
 docs/            eval write-up, testing guide, saved live runs, test summary

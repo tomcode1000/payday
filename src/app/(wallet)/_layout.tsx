@@ -21,14 +21,16 @@ export default function WalletLayout() {
           headerTitle: () => (
             <ShellUiHeaderTitle
               foregroundColor={foregroundColor}
-              icon="wallet-outline"
+              icon="cash-outline"
               tintColor={tintColor}
-              title="Wallet"
+              title="Payday"
             />
           ),
-          title: 'Wallet',
+          title: 'Payday',
         }}
       />
+      <Stack.Screen name="save" options={{ title: 'Save' }} />
+      <Stack.Screen name="get-paid" options={{ title: 'Get paid' }} />
       <Stack.Screen
         name="activity"
         options={{

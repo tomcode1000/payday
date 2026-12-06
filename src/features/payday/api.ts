@@ -1,0 +1,87 @@
+// Typed client for the Payday server. The app never calls CoinGecko directly:
+// the API key stays on the server.
+
+import { API_URL } from './config'
+
+export interface Stock {
+  id: string
+  symbol: string
+  name: string
+  image: string
+  mint: string
+  priceUsd: number
+  change24h: number | null
+}
+
+export interface CheckResult {
+  verdict: 'buy' | 'wait' | 'block'
+  effectiveUsd: number
+  premiumVsSpot: number | null
+  marketMoveSinceClose: number | null
+  reasons: string[]
+  stock: { id: string; symbol: string; name: string; mint: string }
+  usdcIn: string
+  stockOut: string
+  stockDecimals: number
+  spotUsd: number | null
+  closeUsd: number | null
+  market: { phase: 'open' | 'closed'; reason: string | null }
+  route: string
+  termsHash: string
+  attribution: string
+}
+
+export interface PaydayEvent {
+  kind: 'payment' | 'save' | 'push'
+  signature?: string
+  amount?: string
+  detail?: Record<string, unknown>
+  atMs: number
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(`Can't reach the Payday server at ${API_URL}.`, 0)
+  }
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw new ApiError(data.error ?? `Server error ${res.status}`, res.status)
+  return data
+}
+
+export const api = {
+  health: () => call<{ ok: boolean; judgeMode: boolean }>('/health'),
+  stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
+  rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),
+  check: (stockId: string, usdc: string) => call<CheckResult>('/check', { stockId, usdc }),
+  swap: (owner: string, stockId: string, usdc: string, force = false) =>
+    call<{ tx: string; check: CheckResult }>('/swap', { owner, stockId, usdc, force }),
+  register: (r: { owner: string; cluster: 'mainnet' | 'devnet'; pushToken: string | null; percentBps: number; currency: string; basket: { stockId: string; weightBps: number }[] }) =>
+    call<{ ok: true }>('/register', r),
+  events: (owner: string, cluster: 'mainnet' | 'devnet') =>
+    call<{ events: PaydayEvent[] }>(`/events?owner=${owner}&cluster=${cluster}`),
+  saved: (s: { owner: string; cluster: 'mainnet' | 'devnet'; signature: string; usdc: string; stockId: string; termsHash: string }) =>
+    call<{ ok: true }>('/saved', s),
+  scan: (owner: string, cluster: 'mainnet' | 'devnet') => call<{ found: number }>('/scan', { owner, cluster }),
+  judgeConfig: () =>
+    call<{ testUsdcMint: string; testStocks: Record<string, string>; treasury: string; note: string }>('/judge/config'),
+  judgePay: (owner: string, usdc = '500') => call<{ signature: string; amount: string }>('/judge/pay', { owner, usdc }),
+  judgeBuy: (owner: string, stockId: string, usdc: string, force = false) =>
+    call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force }),
+  judgeSubmit: (tx: string) => call<{ signature: string }>('/judge/submit', { tx }),
+}

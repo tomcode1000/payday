@@ -3,6 +3,10 @@ import '../global.css'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 import { AppProviders } from '@/features/core/data-access/app-providers'
+import { useEffect } from 'react'
+
+import { setupNotifications, useNotificationRouting } from '@/features/payday/notifications'
+import { useSettings } from '@/features/payday/settings'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
@@ -15,6 +19,11 @@ export default function Layout() {
 
 function AppTabs() {
   const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
+  const { percentBps } = useSettings()
+  useNotificationRouting(percentBps)
+  useEffect(() => {
+    void setupNotifications()
+  }, [])
 
   return (
     <Tabs
@@ -34,14 +43,15 @@ function AppTabs() {
         name="(wallet)"
         options={{
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'wallet' : 'wallet-outline'} size={size} />
+            <Ionicons color={color as string} name={focused ? 'cash' : 'cash-outline'} size={size} />
           ),
-          title: 'Wallet',
+          title: 'Payday',
         }}
       />
       <Tabs.Screen
         name="tools"
         options={{
+          href: null,
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons color={color as string} name={focused ? 'construct' : 'construct-outline'} size={size} />
           ),

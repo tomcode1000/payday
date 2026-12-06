@@ -7,9 +7,14 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.payday",
-      "predictiveBackGestureEnabled": false
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "package": "com.toleexxzy.payday",
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "experiments": {
       "reactCompiler": true,
@@ -41,7 +46,14 @@
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#0B6E4F",
+          "defaultChannel": "payments"
+        }
+      ]
     ],
     "scheme": "payday",
     "slug": "payday",
@@ -49,6 +61,18 @@
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
+    },
+    "owner": "toleexxzy",
+    "version": "0.1.0",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "0278b1e9-3e4f-4aa5-8b37-54fd86f0f64c"
+      }
     }
   }
 }
