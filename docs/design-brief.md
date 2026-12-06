@@ -2,7 +2,7 @@
 
 ## The product in one line
 
-When a freelancer gets paid in USDC (a digital dollar) on Solana, Payday sends a notification: *"You got paid $500. Save 10% into the S&P 500?"* One tap buys a slice of a real US stock, after Payday checks that the price is fair.
+When a freelancer gets paid in USDC (a digital dollar) on Solana, Payday sends a notification: *"You got paid $500. Save 10% into the S&P 500?"* Tapping Save on the notification buys a slice of a tokenized US stock, after Payday checks that the price is fair.
 
 ## Who it's for
 
@@ -36,7 +36,7 @@ Calm, trustworthy, a little warm. Closer to a good bank than to a crypto app. Pl
 
 **1. Landing page**
 - **Hero:** the payday notification itself, shown on a phone ("You got paid $500…" with its Save buttons). Headline idea: *"Get paid. Keep some."* Main button: Download for Android.
-- **How it works (3 steps):** you get paid → Payday checks the price → you save with one tap.
+- **How it works (3 steps):** you get paid → Payday checks the price → you save from the notification.
 - **The fair-price check:** a real "buy / wait / stopped" example, including the 8× overpriced token we blocked.
 - **The Skipped ledger:** what "Not now" really cost, shown in naira.
 - **Who it's for:** freelancers paid in USDC.

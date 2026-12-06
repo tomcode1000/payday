@@ -1,6 +1,6 @@
 # Payday
 
-**When USDC lands in your Solana wallet, Payday asks: "You got paid $500. Put 10% into the S&P 500?" One tap, and it checks the price on CoinGecko data before you sign.**
+**When USDC lands in your Solana wallet, Payday asks: "You got paid $500. Put 10% into the S&P 500?" Tap Save on the notification, and it checks the price against CoinGecko before you sign.**
 
 A native Android app for Solana Seeker (and any Android phone), built for [Long Tail: a CoinGecko API Hackathon on Solana](https://superteam.fun/earn/hackathon/long-tail), Seeker Mobile Apps track.
 

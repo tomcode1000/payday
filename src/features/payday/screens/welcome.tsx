@@ -39,7 +39,7 @@ export function NotificationPreview() {
 }
 
 const FEATURES = [
-  { icon: 'flash' as const, label: 'One-tap\nsaving' },
+  { icon: 'notifications' as const, label: 'Save from\nalerts' },
   { icon: 'shield-checkmark' as const, label: 'Fair price\ncheck' },
   { icon: 'key' as const, label: 'Your keys,\nyour money' },
 ]
@@ -89,7 +89,7 @@ export function Welcome() {
           {'Get paid.\nKeep some.'}
         </H1>
         <T align="center" muted size={16}>
-          When USDC lands in your wallet, save a slice into US stocks in one tap. Payday checks the price first.
+          When USDC lands in your wallet, save a slice into US stocks right from the notification. Payday checks the price first.
         </T>
       </View>
       <View style={{ gap: 8 }}>
