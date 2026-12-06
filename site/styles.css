@@ -61,9 +61,9 @@ h3 { font-size: 20px; font-weight: 700; }
 /* Fills one screen under the 72px header; the phone runs off the bottom edge like the design */
 .hero { position: relative; overflow: hidden; padding: 0; height: clamp(440px, calc(100svh - 72px), 800px); background: linear-gradient(180deg, #f7fbf9 0%, #eef8f2 100%); }
 .hero .wrap { position: relative; height: 100%; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; }
-.hero-copy { padding-bottom: 24px; }
-.hero h1 { font-size: clamp(40px, min(5.6vw, 10vh), 84px); }
-.hero .lead { max-width: 30ch; margin: clamp(12px, 2.6vh, 22px) 0 clamp(18px, 3.6vh, 30px); color: #3b4a43; font-size: clamp(17px, 2.5vh, 20px); }
+.hero-copy { padding-bottom: 0; }
+.hero h1 { font-size: clamp(38px, min(5.6vw, 9.4vh), 84px); }
+.hero .lead { max-width: 34ch; margin: clamp(12px, 2.6vh, 22px) 0 clamp(18px, 3.6vh, 30px); color: #3b4a43; font-size: clamp(17px, 2.5vh, 20px); }
 .hero .btn.big { padding: clamp(13px, 2.2vh, 18px) 30px; }
 .hero .trust-line { margin-top: clamp(12px, 2.4vh, 22px); }
 .btn .arrow { font-size: 20px; line-height: 1; margin-left: 4px; transition: transform .2s; }
@@ -195,7 +195,18 @@ h3 { font-size: 20px; font-weight: 700; }
 .faq p { color: var(--muted); margin: 12px 0 0; }
 
 /* CTA + footer */
-.cta .wrap { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 40px; }
+.cta { padding-bottom: 0; }
+.cta .wrap { position: relative; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 40px; }
+.cta .wrap > div:first-child { padding-bottom: 96px; }
+.cta-curve { right: -20%; bottom: -120%; width: 62%; }
+/* Phone runs off the bottom edge of the section, like the hero */
+.cta-phone { position: relative; height: 470px; align-self: end; }
+.cta-phone .iphone { --w: 300px; top: 40px; transform: translateX(-50%) rotate(-8deg); }
+.app-splash { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; padding-bottom: 35%; background: linear-gradient(170deg, #0e7a4f, #0a4d33); }
+.app-splash svg { width: 32%; aspect-ratio: 1; }
+.app-splash b { font-size: 2.2em; }
+.app-splash small { color: #bdebd3; font-size: 1.05em; }
+.eyebrow { display: inline-block; margin: 0 0 clamp(10px, 2vh, 18px); padding: 6px 14px; border-radius: 999px; background: var(--mint-soft); color: var(--green); font-weight: 600; font-size: 14px; }
 footer { border-top: 1px solid var(--border); padding: 28px 0; background: #fff; }
 footer .wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
 footer .sep { width: 1px; height: 22px; background: var(--border); }
@@ -244,6 +255,9 @@ footer a:hover { color: var(--ink); }
   .hero-phone { height: 420px; }
   .iphone { --w: 260px; top: 30px; transform: translateX(-50%) rotate(8deg); }
   .hero-curve { width: 140%; right: -60%; bottom: -30%; }
+  .cta .wrap > div:first-child { padding-bottom: 0; }
+  .cta-phone { height: 360px; }
+  .cta-phone .iphone { --w: 240px; }
   .notif { top: 200px; }
   .qr { border-left: 0; padding-left: 0; }
   section { padding: 64px 0; }
