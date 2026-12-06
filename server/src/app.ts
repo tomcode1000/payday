@@ -1,0 +1,282 @@
+// HTTP routes. Dependencies are injected so every route can be tested offline.
+
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { PublicKey, Transaction, type Connection } from '@solana/web3.js'
+import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
+import { RuleError, validateRule } from '../../src/core/split'
+import { CheckError, runCheck, type CheckDeps, type CheckResult } from './check'
+import { CoinGeckoError } from './coingecko'
+import { buildBuyTx, buildPayTx, DailyLimiter, JudgeError, verifyJudgeTx, type JudgeConfig } from './judge'
+import { JupiterError } from './jupiter'
+import { isExpoPushToken } from './push'
+import type { Cluster, Registration, Store } from './store'
+import type { Watcher } from './watcher'
+
+export interface AppDeps extends CheckDeps {
+  store: Store
+  watcher: Pick<Watcher, 'watch' | 'scan'>
+  judge?: {
+    cfg: JudgeConfig
+    connection: Pick<Connection, 'getLatestBlockhash'>
+    send: (tx: Transaction) => Promise<string>
+    limiter?: DailyLimiter
+  }
+}
+
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+const MAX_BODY = 64 * 1024
+const MAX_USDC = 10_000n * 1_000_000n
+
+export function isPubkey(s: unknown): s is string {
+  if (typeof s !== 'string' || s.length < 32 || s.length > 44) return false
+  try {
+    new PublicKey(s)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function parseUsdc(v: unknown): bigint {
+  if (typeof v !== 'string' && typeof v !== 'number') throw new HttpError(400, 'usdc is required')
+  let amt: bigint
+  try {
+    amt = toBaseUnits(String(v), USDC_DECIMALS)
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message)
+  }
+  if (amt <= 0n) throw new HttpError(400, 'Amount must be positive.')
+  if (amt > MAX_USDC) throw new HttpError(400, 'Amount too large.')
+  return amt
+}
+
+function cluster(v: unknown): Cluster {
+  if (v === 'mainnet' || v === 'devnet') return v
+  throw new HttpError(400, 'cluster must be mainnet or devnet')
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let size = 0
+  const chunks: Buffer[] = []
+  for await (const c of req) {
+    size += (c as Buffer).length
+    if (size > MAX_BODY) throw new HttpError(413, 'Body too large')
+    chunks.push(c as Buffer)
+  }
+  if (chunks.length === 0) return {}
+  try {
+    const v = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error()
+    return v
+  } catch {
+    throw new HttpError(400, 'Invalid JSON')
+  }
+}
+
+const json = (res: ServerResponse, status: number, body: unknown) => {
+  res.writeHead(status, { 'content-type': 'application/json' })
+  res.end(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)))
+}
+
+/** What the app shows; the raw Jupiter quote stays on the server. */
+export function publicCheck(c: CheckResult) {
+  const { quote: _quote, ...rest } = c
+  return { ...rest, attribution: 'Price data by CoinGecko' }
+}
+
+export function createApp(d: AppDeps): Server {
+  const routes: Record<string, (req: IncomingMessage, url: URL) => Promise<unknown>> = {
+    'GET /health': async () => ({ ok: true, judgeMode: Boolean(d.judge) }),
+
+    'GET /stocks': async () => ({ stocks: await d.cg.listStocks(), attribution: 'Data by CoinGecko' }),
+
+    'GET /rate': async (_req, url) => {
+      const currency = url.searchParams.get('currency') ?? 'usd'
+      return { currency: currency.toLowerCase(), perUsd: await d.cg.fiatRate(currency) }
+    },
+
+    'GET /history': async (_req, url) => {
+      const id = url.searchParams.get('id') ?? ''
+      const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days') ?? 30) || 30))
+      if (!/^[a-z0-9-]{2,80}$/.test(id)) throw new HttpError(400, 'Bad id')
+      return { id, days, prices: await d.cg.history(id, days) }
+    },
+
+    'POST /check': async (req) => {
+      const body = await readJson(req)
+      const stockId = String(body.stockId ?? '')
+      return publicCheck(await runCheck(d, stockId, parseUsdc(body.usdc)))
+    },
+
+    // Mainnet: the server re-runs the check itself; a client-supplied quote is never trusted.
+    'POST /swap': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      const check = await runCheck(d, String(body.stockId ?? ''), parseUsdc(body.usdc))
+      if (check.verdict === 'block') throw new HttpError(409, check.reasons.join(' '))
+      if (check.verdict === 'wait' && body.force !== true) throw new HttpError(409, check.reasons.join(' '))
+      const { tx } = await d.jup.swapTransaction(check.quote, body.owner)
+      return { tx, check: publicCheck(check) }
+    },
+
+    'POST /register': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      const pushToken = body.pushToken == null ? null : String(body.pushToken)
+      if (pushToken && !isExpoPushToken(pushToken)) throw new HttpError(400, 'Bad push token')
+      const reg: Registration = {
+        owner: body.owner,
+        cluster: cluster(body.cluster),
+        pushToken,
+        percentBps: Number(body.percentBps ?? 1000),
+        minPayment: parseUsdcOrZero(body.minPayment),
+        currency: String(body.currency ?? 'usd').toLowerCase(),
+        basket: Array.isArray(body.basket) ? (body.basket as Registration['basket']) : [{ stockId: 'sp500-xstock', weightBps: 10_000 }],
+        updatedAtMs: Date.now(),
+      }
+      if (!/^[a-z]{3,4}$/.test(reg.currency)) throw new HttpError(400, 'Bad currency')
+      validateRule({ percentBps: reg.percentBps, minPayment: BigInt(reg.minPayment), maxSave: null, basket: reg.basket })
+      d.store.upsert(reg)
+      await d.watcher.watch(reg)
+      return { ok: true, registration: reg }
+    },
+
+    'GET /events': async (_req, url) => {
+      const owner = url.searchParams.get('owner')
+      if (!isPubkey(owner)) throw new HttpError(400, 'owner must be a wallet address')
+      const c = url.searchParams.get('cluster')
+      return { events: d.store.events(owner, c ? cluster(c) : undefined) }
+    },
+
+    'POST /saved': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      if (typeof body.signature !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(body.signature)) {
+        throw new HttpError(400, 'Bad signature')
+      }
+      d.store.log({
+        kind: 'save',
+        owner: body.owner,
+        cluster: cluster(body.cluster),
+        signature: body.signature,
+        amount: String(parseUsdc(body.usdc)),
+        detail: { stockId: String(body.stockId ?? ''), termsHash: String(body.termsHash ?? '') },
+        atMs: Date.now(),
+      })
+      return { ok: true }
+    },
+
+    'POST /scan': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      return { found: await d.watcher.scan(body.owner, cluster(body.cluster)) }
+    },
+
+    'GET /judge/config': async () => {
+      const j = requireJudge()
+      return {
+        cluster: 'devnet',
+        testUsdcMint: j.cfg.testUsdcMint.toBase58(),
+        testStocks: Object.fromEntries(Object.entries(j.cfg.testStocks).map(([k, v]) => [k, v.toBase58()])),
+        treasury: j.cfg.treasury.publicKey.toBase58(),
+        note: 'Devnet test tokens. Prices come from CoinGecko live data; no real money moves.',
+      }
+    },
+
+    'POST /judge/pay': async (req) => {
+      const j = requireJudge()
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      limit(j, body.owner)
+      const amount = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
+      if (amount > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
+      const { blockhash } = await j.connection.getLatestBlockhash()
+      const signature = await j.send(buildPayTx(j.cfg, new PublicKey(body.owner), amount, blockhash))
+      return { signature, cluster: 'devnet', amount: amount.toString() }
+    },
+
+    'POST /judge/buy': async (req) => {
+      const j = requireJudge()
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      limit(j, body.owner)
+      const stockId = String(body.stockId ?? '')
+      if (!j.cfg.testStocks[stockId]) throw new HttpError(400, `Judge mode supports: ${Object.keys(j.cfg.testStocks).join(', ')}`)
+      const usdc = parseUsdc(body.usdc)
+      // The decision uses live mainnet data (Jupiter + CoinGecko); only settlement is on devnet.
+      const check = await runCheck(d, stockId, usdc)
+      if (check.verdict === 'block') throw new HttpError(409, check.reasons.join(' '))
+      if (check.verdict === 'wait' && body.force !== true) throw new HttpError(409, check.reasons.join(' '))
+      if (check.spotUsd == null) throw new HttpError(409, 'No CoinGecko price.')
+      const { blockhash } = await j.connection.getLatestBlockhash()
+      const { tx, stockOut } = buildBuyTx(j.cfg, new PublicKey(body.owner), stockId, usdc, check.spotUsd, check.termsHash, blockhash)
+      return {
+        tx: tx.serialize({ requireAllSignatures: false }).toString('base64'),
+        stockOut: stockOut.toString(),
+        check: publicCheck(check),
+      }
+    },
+
+    'POST /judge/submit': async (req) => {
+      const j = requireJudge()
+      const body = await readJson(req)
+      if (typeof body.tx !== 'string') throw new HttpError(400, 'tx is required')
+      let tx: Transaction
+      try {
+        tx = Transaction.from(Buffer.from(body.tx, 'base64'))
+      } catch {
+        throw new HttpError(400, 'Not a transaction')
+      }
+      verifyJudgeTx(j.cfg, tx)
+      return { signature: await j.send(tx), cluster: 'devnet' }
+    },
+  }
+
+  function requireJudge() {
+    if (!d.judge) throw new HttpError(404, 'Judge mode is not configured on this server')
+    return d.judge
+  }
+
+  function limit(j: NonNullable<AppDeps['judge']>, owner: string) {
+    if (j.limiter && !j.limiter.take(owner)) throw new HttpError(429, 'Daily judge-mode limit reached for this wallet.')
+  }
+
+  return createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://local')
+    const handler = routes[`${req.method} ${url.pathname}`]
+    if (!handler) return json(res, 404, { error: 'Not found' })
+    try {
+      json(res, 200, await handler(req, url))
+    } catch (e) {
+      const err = e as Error
+      const status =
+        e instanceof HttpError
+          ? e.status
+          : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError
+            ? 400
+            : e instanceof JupiterError || e instanceof CoinGeckoError
+              ? 502
+              : 500
+      json(res, status, { error: status === 500 ? 'Internal error' : err.message })
+      if (status === 500) console.error(err)
+    }
+  })
+}
+
+function parseUsdcOrZero(v: unknown): string {
+  if (v == null || v === '') return '0'
+  try {
+    return toBaseUnits(String(v), USDC_DECIMALS).toString()
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message)
+  }
+}
+

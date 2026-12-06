@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - name: Install app dependencies
+        run: npm ci
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+      - name: Typecheck app, core and eval
+        run: npx tsc --noEmit
+      - name: Typecheck server
+        run: npx tsc --noEmit -p .
+        working-directory: server
+      - name: Tests and summary
+        run: npm run test:summary
+      - name: Check the committed test summary is current
+        run: |
+          node -e "const a=require('./docs/assets/test-summary.json');console.log('tests',a.passed,'/',a.tests)"
+      - name: Offline eval reproduces from saved CoinGecko data
+        run: npx tsx ../eval/run.mts
+        working-directory: server

@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-12-06T13:38:35.329Z",
+  "tests": 211,
+  "passed": 211,
+  "failed": 0,
+  "files": 12,
+  "badge": "211 passing",
+  "byFile": [
+    {
+      "file": "eval/analysis.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "server/src/app.test.ts",
+      "tests": 28,
+      "passed": 28
+    },
+    {
+      "file": "server/src/check.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "server/src/coingecko.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "server/src/judge.test.ts",
+      "tests": 19,
+      "passed": 19
+    },
+    {
+      "file": "server/src/push-store.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "server/src/watcher.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "src/core/fair-price.test.ts",
+      "tests": 22,
+      "passed": 22
+    },
+    {
+      "file": "src/core/market-hours.test.ts",
+      "tests": 15,
+      "passed": 15
+    },
+    {
+      "file": "src/core/money.test.ts",
+      "tests": 16,
+      "passed": 16
+    },
+    {
+      "file": "src/core/payment-detect.test.ts",
+      "tests": 13,
+      "passed": 13
+    },
+    {
+      "file": "src/core/split.test.ts",
+      "tests": 23,
+      "passed": 23
+    }
+  ]
+}

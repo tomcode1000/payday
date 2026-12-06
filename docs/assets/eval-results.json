@@ -1,0 +1,155 @@
+{
+  "ranAt": "2026-12-06T13:23:50.838Z",
+  "data": "CoinGecko API history, saved in eval/data/",
+  "waitRule": {
+    "thresholdPct": 1.5,
+    "stocks": 10,
+    "overall": {
+      "closedHours": 16202,
+      "flagged": 1780,
+      "flaggedShare": 0.10986297987902728,
+      "meanPremiumWhenFlagged": 0.029906279810752365,
+      "meanSavingFromWaiting": -0.018874818333717045,
+      "waitingWasCheaper": 0.42542372881355933,
+      "worstPremium": 0.2247165801688047
+    },
+    "perStock": [
+      {
+        "id": "nvidia-xstock",
+        "symbol": "NVDAX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 183,
+        "flaggedShare": 0.10385925085130533,
+        "meanPremiumWhenFlagged": 0.033640702445526825,
+        "meanSavingFromWaiting": -0.0861816815853651,
+        "waitingWasCheaper": 0.41530054644808745,
+        "worstPremium": 0.2247165801688047
+      },
+      {
+        "id": "strategy-pp-variable-xstock",
+        "symbol": "STRCX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 169,
+        "flaggedShare": 0.09591373439273553,
+        "meanPremiumWhenFlagged": 0.03612490363987885,
+        "meanSavingFromWaiting": 0.004640207569887403,
+        "waitingWasCheaper": 0.5562130177514792,
+        "worstPremium": 0.08388419946313186
+      },
+      {
+        "id": "circle-xstock",
+        "symbol": "CRCLX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 267,
+        "flaggedShare": 0.1515323496027242,
+        "meanPremiumWhenFlagged": 0.030539726007224953,
+        "meanSavingFromWaiting": -0.005316351227572227,
+        "waitingWasCheaper": 0.5430711610486891,
+        "worstPremium": 0.10560728371813122
+      },
+      {
+        "id": "sp500-xstock",
+        "symbol": "SPYX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 55,
+        "flaggedShare": 0.031214528944381384,
+        "meanPremiumWhenFlagged": 0.020531205206382932,
+        "meanSavingFromWaiting": -0.018542532564313537,
+        "waitingWasCheaper": 0.18181818181818182,
+        "worstPremium": 0.03794192030507859
+      },
+      {
+        "id": "nasdaq-xstock",
+        "symbol": "QQQX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 86,
+        "flaggedShare": 0.04880817253121453,
+        "meanPremiumWhenFlagged": 0.024652867568469038,
+        "meanSavingFromWaiting": -0.021890272209821923,
+        "waitingWasCheaper": 0.3023255813953488,
+        "worstPremium": 0.0544953401944801
+      },
+      {
+        "id": "spacex-xstocks",
+        "symbol": "SPCXX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 236,
+        "flaggedShare": 0.13393870601589103,
+        "meanPremiumWhenFlagged": 0.028463922953092385,
+        "meanSavingFromWaiting": -0.01960890153985146,
+        "waitingWasCheaper": 0.2923728813559322,
+        "worstPremium": 0.1001020503313359
+      },
+      {
+        "id": "microstrategy-xstock",
+        "symbol": "MSTRX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 407,
+        "flaggedShare": 0.23098751418842225,
+        "meanPremiumWhenFlagged": 0.031086719810439128,
+        "meanSavingFromWaiting": -0.006927780410560712,
+        "waitingWasCheaper": 0.5307125307125307,
+        "worstPremium": 0.13619380522617308
+      },
+      {
+        "id": "tesla-xstock",
+        "symbol": "TSLAX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 137,
+        "flaggedShare": 0.07775255391600454,
+        "meanPremiumWhenFlagged": 0.02596468880969439,
+        "meanSavingFromWaiting": -0.03940609409576916,
+        "waitingWasCheaper": 0.20437956204379562,
+        "worstPremium": 0.04857248999182917
+      },
+      {
+        "id": "alphabet-xstock",
+        "symbol": "GOOGLX",
+        "points": 2161,
+        "closedHours": 1762,
+        "flagged": 140,
+        "flaggedShare": 0.07945516458569807,
+        "meanPremiumWhenFlagged": 0.026360094382070452,
+        "meanSavingFromWaiting": -0.007305326180939232,
+        "waitingWasCheaper": 0.3,
+        "worstPremium": 0.058856581373792904
+      },
+      {
+        "id": "anthropic-xstock",
+        "symbol": "ANTX",
+        "points": 405,
+        "closedHours": 344,
+        "flagged": 100,
+        "flaggedShare": 0.29069767441860467,
+        "meanPremiumWhenFlagged": 0.029509946991032706,
+        "meanSavingFromWaiting": -0.0025646597118847386,
+        "waitingWasCheaper": 0.5222222222222223,
+        "worstPremium": 0.0764597993360212
+      }
+    ]
+  },
+  "habit": {
+    "stock": "sp500-xstock",
+    "from": "2025-12-07",
+    "to": "2026-12-06",
+    "paymentUsd": 500,
+    "savePct": 10,
+    "payments": 27,
+    "totalPaidUsd": 13500,
+    "savedUsd": 1350,
+    "stockUnits": 1.8702127838663678,
+    "endValueUsd": 1359.6515879864687,
+    "gainUsd": 9.651587986468712,
+    "gainPct": 0.007149324434421178,
+    "ngnPerUsdStart": 1449.9971046478065,
+    "ngnPerUsdEnd": 1356.9559275377162
+  }
+}

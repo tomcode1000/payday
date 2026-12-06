@@ -1,0 +1,252 @@
+import type { AddressInfo } from 'node:net'
+import { Keypair, Transaction } from '@solana/web3.js'
+import { afterEach, describe, expect, it } from 'vitest'
+import { createApp, isPubkey, type AppDeps } from './app'
+import { CoinGecko } from './coingecko'
+import { DailyLimiter, type JudgeConfig } from './judge'
+import { Jupiter } from './jupiter'
+import { Store } from './store'
+import { cgRoutes, fakeFetch, jupRoutes, SPY } from './test-helpers'
+
+const NOW = Date.parse('2026-12-07T15:00:00Z')
+const OWNER = Keypair.generate()
+const treasury = Keypair.generate()
+const judgeCfg: JudgeConfig = {
+  treasury,
+  testUsdcMint: Keypair.generate().publicKey,
+  testStocks: { [SPY.id]: Keypair.generate().publicKey },
+}
+
+let close: (() => void) | null = null
+afterEach(() => close?.())
+
+async function start(over: Partial<AppDeps> = {}, opts: { out?: string; impact?: string; judge?: boolean } = {}) {
+  const sent: Transaction[] = []
+  const watched: string[] = []
+  const d: AppDeps = {
+    cg: new CoinGecko({ fetch: fakeFetch(cgRoutes({ updatedAtSec: Math.floor((NOW - 60_000) / 1000) })).f, now: () => NOW }),
+    jup: new Jupiter(fakeFetch(jupRoutes(opts.out, opts.impact)).f),
+    decimalsOf: async () => 8,
+    now: () => NOW,
+    store: new Store(null),
+    watcher: { watch: async (r) => void watched.push(r.owner), scan: async () => 3 },
+    judge:
+      opts.judge === false
+        ? undefined
+        : {
+            cfg: judgeCfg,
+            connection: { getLatestBlockhash: async () => ({ blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 1 }) },
+            send: async (tx) => (sent.push(tx), 'SiG'),
+            limiter: new DailyLimiter(3, () => NOW),
+          },
+    ...over,
+  }
+  const server = createApp(d)
+  await new Promise<void>((r) => server.listen(0, r))
+  close = () => server.close()
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const call = async (method: string, path: string, body?: unknown) => {
+    const res = await fetch(base + path, { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) })
+    return { status: res.status, body: (await res.json()) as Record<string, any> }
+  }
+  return { call, sent, watched, d }
+}
+
+const owner = OWNER.publicKey.toBase58()
+
+describe('routes', () => {
+  it('GET /health', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/health')).body).toEqual({ ok: true, judgeMode: true })
+  })
+
+  it('404s unknown routes', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/nope')).status).toBe(404)
+  })
+
+  it('GET /stocks returns Solana xStocks with attribution', async () => {
+    const { call } = await start()
+    const r = await call('GET', '/stocks')
+    expect(r.body.stocks.map((s: { id: string }) => s.id)).toContain(SPY.id)
+    expect(r.body.attribution).toMatch(/CoinGecko/)
+  })
+
+  it('GET /rate converts into a local currency', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/rate?currency=NGN')).body).toEqual({ currency: 'ngn', perUsd: 1450.5 })
+  })
+
+  it('GET /history validates the id', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/history?id=../etc')).status).toBe(400)
+    expect((await call('GET', `/history?id=${SPY.id}&days=500`)).body.days).toBe(90)
+  })
+
+  it('POST /check returns the verdict without the raw quote', async () => {
+    const { call } = await start()
+    const r = await call('POST', '/check', { stockId: SPY.id, usdc: '50' })
+    expect(r.status).toBe(200)
+    expect(r.body.verdict).toBe('buy')
+    expect(r.body.quote).toBeUndefined()
+    expect(r.body.attribution).toMatch(/CoinGecko/)
+  })
+
+  it('POST /check rejects bad amounts', async () => {
+    const { call } = await start()
+    for (const usdc of ['-1', '0', 'abc', '1e9', '20000']) {
+      expect((await call('POST', '/check', { stockId: SPY.id, usdc })).status).toBe(400)
+    }
+  })
+
+  it('POST /check 400s on unknown stocks', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/check', { stockId: 'nope', usdc: '5' })).status).toBe(400)
+  })
+
+  it('rejects invalid JSON and oversized bodies', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/check', '{not json')).status).toBe(400)
+    expect((await call('POST', '/check', '[]')).status).toBe(400)
+    expect((await call('POST', '/check', JSON.stringify({ pad: 'x'.repeat(70_000) }))).status).toBe(413)
+  })
+
+  it('POST /swap returns a wallet transaction when the price is fair', async () => {
+    const { call } = await start()
+    const r = await call('POST', '/swap', { owner, stockId: SPY.id, usdc: '50' })
+    expect(r.status).toBe(200)
+    expect(r.body.tx).toBe('BASE64TX')
+  })
+
+  it('POST /swap refuses a blocked buy (409)', async () => {
+    const { call } = await start({}, { impact: '0.2' })
+    const r = await call('POST', '/swap', { owner, stockId: SPY.id, usdc: '50' })
+    expect(r.status).toBe(409)
+    expect(r.body.error).toMatch(/smaller amount/)
+  })
+
+  it('POST /swap needs force for a "wait" verdict', async () => {
+    const { call } = await start({}, { out: '6000000' }) // ~$833/share vs $733 spot
+    expect((await call('POST', '/swap', { owner, stockId: SPY.id, usdc: '50' })).status).toBe(409)
+    expect((await call('POST', '/swap', { owner, stockId: SPY.id, usdc: '50', force: true })).status).toBe(200)
+  })
+
+  it('POST /swap validates the owner', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/swap', { owner: 'nope', stockId: SPY.id, usdc: '5' })).status).toBe(400)
+  })
+
+  it('POST /register validates and starts watching', async () => {
+    const { call, watched, d } = await start()
+    const r = await call('POST', '/register', {
+      owner,
+      cluster: 'devnet',
+      pushToken: 'ExponentPushToken[x]',
+      percentBps: 1500,
+      minPayment: '5',
+      currency: 'NGN',
+    })
+    expect(r.status).toBe(200)
+    expect(watched).toEqual([owner])
+    expect(d.store.get(owner, 'devnet')).toMatchObject({ percentBps: 1500, minPayment: '5000000', currency: 'ngn' })
+  })
+
+  it('POST /register rejects bad input', async () => {
+    const { call } = await start()
+    const ok = { owner, cluster: 'devnet', percentBps: 1000 }
+    expect((await call('POST', '/register', { ...ok, cluster: 'testnet' })).status).toBe(400)
+    expect((await call('POST', '/register', { ...ok, pushToken: 'fcm-token' })).status).toBe(400)
+    expect((await call('POST', '/register', { ...ok, percentBps: 0 })).status).toBe(400)
+    expect((await call('POST', '/register', { ...ok, currency: 'naira!' })).status).toBe(400)
+    expect((await call('POST', '/register', { ...ok, basket: [{ stockId: 'a', weightBps: 5000 }] })).status).toBe(400)
+    expect((await call('POST', '/register', { ...ok, minPayment: 'lots' })).status).toBe(400)
+  })
+
+  it('GET /events and POST /saved record a save', async () => {
+    const { call } = await start()
+    const sig = '5'.repeat(88)
+    expect((await call('POST', '/saved', { owner, cluster: 'mainnet', signature: sig, usdc: '50', stockId: SPY.id, termsHash: 'h' })).status).toBe(200)
+    const ev = (await call('GET', `/events?owner=${owner}&cluster=mainnet`)).body.events
+    expect(ev[0]).toMatchObject({ kind: 'save', signature: sig, amount: '50000000' })
+  })
+
+  it('POST /saved rejects junk signatures', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/saved', { owner, cluster: 'mainnet', signature: 'xyz', usdc: '1' })).status).toBe(400)
+  })
+
+  it('POST /scan triggers a scan', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/scan', { owner, cluster: 'devnet' })).body).toEqual({ found: 3 })
+  })
+})
+
+describe('judge routes', () => {
+  it('404 when judge mode is off', async () => {
+    const { call } = await start({}, { judge: false })
+    expect((await call('GET', '/judge/config')).status).toBe(404)
+  })
+
+  it('GET /judge/config exposes only public keys', async () => {
+    const { call } = await start()
+    const r = (await call('GET', '/judge/config')).body
+    expect(r.treasury).toBe(treasury.publicKey.toBase58())
+    expect(JSON.stringify(r)).not.toContain(Buffer.from(treasury.secretKey).toString('hex'))
+  })
+
+  it('POST /judge/pay sends a demo payment', async () => {
+    const { call, sent } = await start()
+    const r = await call('POST', '/judge/pay', { owner, usdc: '500' })
+    expect(r.body).toMatchObject({ signature: 'SiG', cluster: 'devnet', amount: '500000000' })
+    expect(sent).toHaveLength(1)
+  })
+
+  it('POST /judge/pay caps the amount', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/judge/pay', { owner, usdc: '6000' })).status).toBe(400)
+  })
+
+  it('POST /judge/buy returns a partially signed tx priced at CoinGecko', async () => {
+    const { call } = await start()
+    const r = await call('POST', '/judge/buy', { owner, stockId: SPY.id, usdc: '50' })
+    expect(r.status).toBe(200)
+    const tx = Transaction.from(Buffer.from(r.body.tx, 'base64'))
+    expect(tx.feePayer?.equals(treasury.publicKey)).toBe(true)
+    expect(r.body.stockOut).toBe(String((50_000_000n * 10n ** 8n) / 733_000_000n))
+  })
+
+  it('POST /judge/buy refuses stocks without a test token', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/judge/buy', { owner, stockId: 'gold-xstock', usdc: '5' })).status).toBe(400)
+  })
+
+  it('POST /judge/submit verifies and relays a wallet-signed buy', async () => {
+    const { call, sent } = await start()
+    const b = await call('POST', '/judge/buy', { owner, stockId: SPY.id, usdc: '50' })
+    const tx = Transaction.from(Buffer.from(b.body.tx, 'base64'))
+    tx.partialSign(OWNER)
+    const r = await call('POST', '/judge/submit', { tx: tx.serialize().toString('base64') })
+    expect(r.body).toEqual({ signature: 'SiG', cluster: 'devnet' })
+    expect(sent).toHaveLength(1)
+  })
+
+  it('POST /judge/submit rejects unsigned or foreign transactions', async () => {
+    const { call } = await start()
+    const b = await call('POST', '/judge/buy', { owner, stockId: SPY.id, usdc: '50' })
+    expect((await call('POST', '/judge/submit', { tx: b.body.tx })).status).toBe(400)
+    expect((await call('POST', '/judge/submit', { tx: 'bm90IGEgdHg=' })).status).toBe(400)
+  })
+
+  it('rate-limits judge actions per wallet', async () => {
+    const { call } = await start()
+    for (let i = 0; i < 3; i++) expect((await call('POST', '/judge/pay', { owner })).status).toBe(200)
+    expect((await call('POST', '/judge/pay', { owner })).status).toBe(429)
+  })
+})
+
+describe('isPubkey', () => {
+  it('accepts wallet addresses and rejects junk', () => {
+    expect(isPubkey(owner)).toBe(true)
+    for (const bad of ['', 'abc', 42, null, '0'.repeat(44)]) expect(isPubkey(bad)).toBe(false)
+  })
+})

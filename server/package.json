@@ -1,0 +1,24 @@
+{
+  "name": "payday-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "sweep": "tsx --env-file-if-exists=.env src/scripts/sweep.ts",
+    "eval": "tsx --env-file-if-exists=.env ../eval/run.mts",
+    "judge:setup": "tsx --env-file-if-exists=.env src/scripts/judge-setup.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@solana/spl-memo": "^0.2.5",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.2",
+    "bs58": "^6.0.0",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

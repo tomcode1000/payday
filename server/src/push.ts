@@ -1,0 +1,64 @@
+// Expo push notifications. The "payday" category carries the Save buttons
+// the app registers (Save 10% / Save 20% / Not now).
+
+import { fromBaseUnits } from '../../src/core/money'
+import type { Fetch } from './coingecko'
+
+export interface PushMessage {
+  to: string
+  title: string
+  body: string
+  data: Record<string, unknown>
+  categoryId?: string
+  channelId?: string
+  priority?: 'default' | 'normal' | 'high'
+  sound?: 'default' | null
+}
+
+export function paymentPush(opts: {
+  pushToken: string
+  amount: bigint
+  decimals: number
+  saveAmount: bigint
+  percentBps: number
+  signature: string
+  cluster: string
+  localText?: string
+}): PushMessage {
+  const got = fromBaseUnits(opts.amount, opts.decimals)
+  const save = fromBaseUnits(opts.saveAmount, opts.decimals)
+  const pct = opts.percentBps / 100
+  return {
+    to: opts.pushToken,
+    title: `You got paid $${got}${opts.localText ? ` (${opts.localText})` : ''}`,
+    body: `Save ${pct}% ($${save}) into stocks? Payday checks the price first.`,
+    data: { kind: 'payment', signature: opts.signature, amount: opts.amount.toString(), save: opts.saveAmount.toString(), cluster: opts.cluster },
+    categoryId: 'payday',
+    channelId: 'payments',
+    priority: 'high',
+    sound: 'default',
+  }
+}
+
+export function isExpoPushToken(t: string): boolean {
+  return /^Expo(nent)?PushToken\[[^\]]+\]$/.test(t)
+}
+
+export class Pusher {
+  constructor(
+    private readonly f: Fetch = fetch,
+    private readonly url = 'https://exp.host/--/api/v2/push/send',
+  ) {}
+
+  async send(msg: PushMessage): Promise<{ ok: boolean; error?: string }> {
+    if (!isExpoPushToken(msg.to)) return { ok: false, error: 'Not an Expo push token' }
+    const res = await this.f(this.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(msg),
+    })
+    const body = (await res.json().catch(() => ({}))) as { data?: { status?: string; message?: string } }
+    if (!res.ok || body.data?.status === 'error') return { ok: false, error: body.data?.message ?? `HTTP ${res.status}` }
+    return { ok: true }
+  }
+}

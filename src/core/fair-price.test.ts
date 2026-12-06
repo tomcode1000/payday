@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import { checkFairPrice, DEFAULT_LIMITS, type FairPriceInput } from './fair-price'
+import type { MarketStatus } from './market-hours'
+
+const NOW = Date.parse('2026-12-07T15:00:00Z')
+const OPEN: MarketStatus = { phase: 'open', reason: null, lastCloseMs: NOW - 18 * 3600_000 }
+const WEEKEND: MarketStatus = { phase: 'closed', reason: 'weekend', lastCloseMs: NOW - 40 * 3600_000 }
+
+// $50 for 0.0682 SPYx (8 decimals) ~ $733.14 per share
+const base: FairPriceInput = {
+  usdcIn: 50_000_000n,
+  stockOut: 6_820_000n,
+  stockDecimals: 8,
+  priceImpact: 0.0001,
+  spotUsd: 733,
+  spotUpdatedAtMs: NOW - 60_000,
+  closeUsd: 735,
+  market: OPEN,
+  nowMs: NOW,
+}
+
+describe('checkFairPrice', () => {
+  it('computes the effective price per whole token', () => {
+    const r = checkFairPrice(base)
+    expect(r.effectiveUsd).toBeCloseTo(733.137, 2)
+  })
+
+  it('buys when the quote matches the market', () => {
+    const r = checkFairPrice(base)
+    expect(r.verdict).toBe('buy')
+    expect(r.premiumVsSpot).toBeCloseTo(0.000187, 5)
+    expect(r.premiumVsClose).toBeNull() // market open: close is irrelevant
+  })
+
+  it('waits when the quote is more than 1% over CoinGecko', () => {
+    const r = checkFairPrice({ ...base, spotUsd: 720 })
+    expect(r.verdict).toBe('wait')
+    expect(r.reasons.join(' ')).toMatch(/above CoinGecko/)
+  })
+
+  it('exactly at the limit still buys', () => {
+    const spot = 733.137 / (1 + DEFAULT_LIMITS.maxSpotPremium) + 0.001
+    expect(checkFairPrice({ ...base, spotUsd: spot }).verdict).toBe('buy')
+  })
+
+  it('a discount to CoinGecko is fine', () => {
+    expect(checkFairPrice({ ...base, spotUsd: 760 }).verdict).toBe('buy')
+  })
+
+  it('a weekend move since the close is explained but does not hold the buy back (eval: waiting loses on average)', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, spotUsd: 733, closeUsd: 715 })
+    expect(r.verdict).toBe('buy')
+    expect(r.premiumVsClose).toBeCloseTo(0.0254, 3)
+    expect(r.reasons.join(' ')).toMatch(/up 2.54% since Friday's close/)
+    expect(r.reasons.join(' ')).toMatch(/not a markup/)
+  })
+
+  it('explains a weekend drop too', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: 760 })
+    expect(r.reasons.join(' ')).toMatch(/down 3.53%/)
+  })
+
+  it('small moves since the close are not mentioned', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: 732 })
+    expect(r.reasons).toEqual(['Price is in line with the market.'])
+  })
+
+  it('buys on the weekend when the price is below the last close', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: 750 })
+    expect(r.verdict).toBe('buy')
+    expect(r.premiumVsClose!).toBeLessThan(0)
+  })
+
+  it('weekend with no known close falls back to the spot check only', () => {
+    const r = checkFairPrice({ ...base, market: WEEKEND, closeUsd: null })
+    expect(r.verdict).toBe('buy')
+    expect(r.premiumVsClose).toBeNull()
+  })
+
+  it('overnight closures name the last close, not Friday', () => {
+    const r = checkFairPrice({ ...base, market: { ...WEEKEND, reason: 'overnight' }, closeUsd: 700 })
+    expect(r.reasons.join(' ')).toMatch(/since the last close/)
+  })
+
+  it('blocks when CoinGecko has no price', () => {
+    const r = checkFairPrice({ ...base, spotUsd: null })
+    expect(r.verdict).toBe('block')
+    expect(r.premiumVsSpot).toBeNull()
+  })
+
+  it('blocks on a zero price', () => {
+    expect(checkFairPrice({ ...base, spotUsd: 0 }).verdict).toBe('block')
+  })
+
+  it('blocks on stale CoinGecko data', () => {
+    const r = checkFairPrice({ ...base, spotUpdatedAtMs: NOW - 30 * 60_000 })
+    expect(r.verdict).toBe('block')
+    expect(r.reasons.join(' ')).toMatch(/30 min old/)
+  })
+
+  it('blocks when the buy moves the pool too much', () => {
+    const r = checkFairPrice({ ...base, priceImpact: 0.05 })
+    expect(r.verdict).toBe('block')
+    expect(r.reasons.join(' ')).toMatch(/smaller amount/)
+  })
+
+  it('block beats wait when both apply', () => {
+    const r = checkFairPrice({ ...base, spotUsd: 700, priceImpact: 0.05 })
+    expect(r.verdict).toBe('block')
+    expect(r.reasons).toHaveLength(2)
+  })
+
+  it('blocks an empty quote', () => {
+    expect(checkFairPrice({ ...base, stockOut: 0n }).verdict).toBe('block')
+    expect(checkFairPrice({ ...base, usdcIn: 0n }).verdict).toBe('block')
+  })
+
+  it('respects custom limits', () => {
+    const strict = { ...DEFAULT_LIMITS, maxSpotPremium: 0.0001 }
+    expect(checkFairPrice({ ...base, spotUsd: 732 }, strict).verdict).toBe('wait')
+  })
+
+  it('blocks a broken pool even when CoinGecko data is stale (live SNDKX case, 2026-12-06)', () => {
+    const r = checkFairPrice({
+      ...base,
+      usdcIn: 50_000_000n,
+      stockOut: 5_935_421n, // $50 -> 0.0594 tokens = $842.40 each
+      spotUsd: 98.43,
+      spotUpdatedAtMs: NOW - 314 * 60_000,
+      closeUsd: 102.1975,
+      market: WEEKEND,
+    })
+    expect(r.verdict).toBe('block')
+    expect(r.reasons[0]).toMatch(/pool's price is broken/)
+  })
+
+  it('blocks a broken pool while the market is open', () => {
+    const r = checkFairPrice({ ...base, spotUsd: 500 })
+    expect(r.verdict).toBe('block')
+    expect(r.reasons[0]).toMatch(/broken: 46.6/)
+  })
+
+  it('a big premium over CoinGecko under the broken-pool gap is a wait (live STRCX case, 12.9%)', () => {
+    const r = checkFairPrice({ ...base, usdcIn: 50_000_000n, stockOut: 50_338_000n, stockDecimals: 8, spotUsd: 87.97, closeUsd: 87.103, market: WEEKEND })
+    expect(r.verdict).toBe('wait')
+    expect(r.premiumVsSpot!).toBeCloseTo(0.129, 2)
+  })
+
+  it('reproduces the live Sunday quote from 2026-12-06 (0.83% over CoinGecko: under the 1% limit)', () => {
+    const r = checkFairPrice({
+      ...base,
+      usdcIn: 50_000_000n,
+      stockOut: 6_816_494n,
+      spotUsd: 727.46,
+      closeUsd: null,
+      market: WEEKEND,
+    })
+    expect(r.premiumVsSpot!).toBeCloseTo(0.0083, 3)
+    expect(r.verdict).toBe('buy')
+  })
+})
