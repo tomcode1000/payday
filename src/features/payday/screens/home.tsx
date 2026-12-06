@@ -10,10 +10,11 @@ import { fromBaseUnits, USDC_DECIMALS } from '@/core/money'
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { api } from '../api'
-import { getPushToken } from '../notifications'
+import { getPushToken, showPaymentAlert } from '../notifications'
 import { useSettings } from '../settings'
 import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
+import { AlertsCard } from './alerts-card'
 import { OfflineState } from './states'
 import { Welcome } from './welcome'
 
@@ -87,12 +88,20 @@ function Connected() {
   const [payNote, setPayNote] = useState<string | null>(null)
 
   // New payment in the log → refresh balances and the ledger.
-  const newest = events.data?.events[0]?.atMs ?? 0
+  // Without a push token (no Firebase yet) the phone shows the payday alert itself.
+  const newestEvent = events.data?.events[0]
+  const newest = newestEvent?.atMs ?? 0
   const seen = useRef(0)
+  const symbol = stocks.data?.stocks.find((x) => x.id === s.stockId)?.symbol ?? 'SPYx'
   useEffect(() => {
-    if (seen.current && newest > seen.current) void qc.invalidateQueries({ predicate: (q) => ['holdings', 'ledger'].includes(String(q.queryKey[0])) })
+    if (seen.current && newest > seen.current) {
+      void qc.invalidateQueries({ predicate: (q) => ['holdings', 'ledger'].includes(String(q.queryKey[0])) })
+      if (pushNote && newestEvent?.kind === 'payment' && newestEvent.amount) {
+        void showPaymentAlert({ amount: newestEvent.amount, signature: newestEvent.signature, bps: s.percentBps, symbol }).catch(() => {})
+      }
+    }
     seen.current = newest
-  }, [newest, qc])
+  }, [newest, newestEvent, pushNote, qc, s.percentBps, symbol])
 
   if (health.isError) {
     return (
@@ -165,6 +174,8 @@ function Connected() {
         <Ionicons color={c.onPrimary} name="chevron-forward" size={22} />
       </Pressable>
 
+      <AlertsCard />
+
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Tile href="/save" icon="wallet" note="Price checked first" title="Save" />
         <Tile href="/get-paid" icon="qr-code" note="Show your QR code" title="Get paid" />
@@ -188,9 +199,6 @@ function Connected() {
         </Card>
       ) : null}
 
-      {pushNote ? (
-        <T align="center" color={c.amber} size={13}>{`Notifications: ${pushNote}`}</T>
-      ) : null}
       {holdings.error ? (
         <T align="center" color={c.red} size={13}>
           {formatError(holdings.error)}

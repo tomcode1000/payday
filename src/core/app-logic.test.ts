@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { parseSaveParams, pct, percentForAction, saveFromPayment, verdictCopy } from './app-logic'
+import { parseSaveParams, paymentAlertText, pct, percentForAction, saveFromPayment, verdictCopy } from './app-logic'
+
+describe('paymentAlertText', () => {
+  it('says how much came in and what saving means', () => {
+    expect(paymentAlertText(500_000_000n, 1000, 'SPYx')).toEqual({ title: 'You got paid $500', body: 'Save 10% ($50) into SPYx? Payday checks the price first.' })
+  })
+  it('keeps cents when there are any', () => {
+    expect(paymentAlertText(123_450_000n, 2000, 'NVDAx').body).toBe('Save 20% ($24.69) into NVDAx? Payday checks the price first.')
+  })
+})
 
 describe('percentForAction', () => {
   it('maps the notification buttons', () => {

@@ -47,5 +47,18 @@ export function pct(x: number | null | undefined, digits = 2): string {
   return `${x >= 0 ? '+' : ''}${(x * 100).toFixed(digits)}%`
 }
 
+/** Words for the "You got paid" alert (payment amount in USDC base units). */
+export function paymentAlertText(payment: bigint, bps: number, symbol: string): { title: string; body: string } {
+  const save = saveFromPayment(payment, bps)
+  const dollars = (b: bigint) => {
+    const s = (Number(b) / 1e6).toFixed(2)
+    return s.endsWith('.00') ? s.slice(0, -3) : s
+  }
+  return {
+    title: `You got paid $${dollars(payment)}`,
+    body: `Save ${bps / 100}% ($${dollars(save)}) into ${symbol}? Payday checks the price first.`,
+  }
+}
+
 export const PERCENT_CHOICES = [500, 1000, 2000, 3000] as const
 export const CURRENCY_CHOICES = ['usd', 'ngn', 'kes', 'ghs', 'zar', 'inr', 'php', 'brl', 'eur', 'gbp'] as const

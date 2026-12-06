@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06T17:53:42.202Z",
-  "tests": 248,
-  "passed": 248,
+  "generatedAt": "2026-12-06T18:01:48.958Z",
+  "tests": 250,
+  "passed": 250,
   "failed": 0,
   "files": 15,
-  "badge": "248 passing",
+  "badge": "250 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -43,8 +43,8 @@
     },
     {
       "file": "src/core/app-logic.test.ts",
-      "tests": 14,
-      "passed": 14
+      "tests": 16,
+      "passed": 16
     },
     {
       "file": "src/core/fair-price.test.ts",

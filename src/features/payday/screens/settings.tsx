@@ -13,6 +13,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { updateSettings, useSettings } from '../settings'
 import { useJudgeConfig, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, Chip, H1, IconBubble, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
+import { AlertsCard } from './alerts-card'
 import { InfoNote } from './states'
 
 const FLAGS: Record<string, string> = { usd: '🇺🇸', ngn: '🇳🇬', kes: '🇰🇪', ghs: '🇬🇭', zar: '🇿🇦', inr: '🇮🇳', php: '🇵🇭', brl: '🇧🇷', eur: '🇪🇺', gbp: '🇬🇧' }
@@ -88,6 +89,8 @@ export function Settings() {
         <H1>Settings</H1>
         <T muted>Your Payday rule.</T>
       </View>
+
+      <AlertsCard />
 
       <Section icon="pie-chart" note="How much to save from each payment." title="Save percentage">
         <View style={{ flexDirection: 'row', gap: 8 }}>

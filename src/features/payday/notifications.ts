@@ -5,10 +5,10 @@ import Constants from 'expo-constants'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
-import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import { AppState, Linking, Platform } from 'react-native'
 
-import { percentForAction } from '@/core/app-logic'
+import { paymentAlertText, percentForAction } from '@/core/app-logic'
 
 export const CATEGORY = 'payday'
 
@@ -50,6 +50,49 @@ export async function getPushToken(): Promise<{ token: string | null; reason?: s
   } catch (e) {
     return { token: null, reason: `No push token: ${(e as Error).message}` }
   }
+}
+
+export type AlertStatus = 'on' | 'off' | 'blocked' | 'unsupported'
+
+/** Show the "You got paid" alert from the phone itself, with the same Save buttons as the push. */
+export async function showPaymentAlert(p: { amount: string; signature?: string; bps: number; symbol: string; test?: boolean }) {
+  const { title, body } = paymentAlertText(BigInt(p.amount), p.bps, p.symbol)
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: p.test ? `${title} (test)` : title,
+      body,
+      categoryIdentifier: CATEGORY,
+      data: { kind: 'payment', amount: p.amount, signature: p.signature ?? '' },
+      sound: 'default',
+    },
+    trigger: Platform.OS === 'android' ? { channelId: 'payments' } : null,
+  })
+}
+
+/** Whether Payday alerts are on, plus the actions to turn them on. */
+export function useAlerts() {
+  const [status, setStatus] = useState<AlertStatus>(Platform.OS === 'web' ? 'unsupported' : 'off')
+  const refresh = useCallback(async () => {
+    if (Platform.OS === 'web') return
+    const p = await Notifications.getPermissionsAsync()
+    setStatus(p.granted ? 'on' : p.canAskAgain ? 'off' : 'blocked')
+  }, [])
+  useEffect(() => {
+    void refresh()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void refresh()
+    })
+    return () => sub.remove()
+  }, [refresh])
+  const turnOn = useCallback(async () => {
+    if (status === 'blocked') {
+      await Linking.openSettings()
+      return
+    }
+    await Notifications.requestPermissionsAsync()
+    await refresh()
+  }, [status, refresh])
+  return { status, turnOn }
 }
 
 /** Open the save screen when the user taps the push or one of its buttons. */

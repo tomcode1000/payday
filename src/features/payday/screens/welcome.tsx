@@ -92,7 +92,12 @@ export function Welcome() {
           When USDC lands in your wallet, save a slice into US stocks in one tap. Payday checks the price first.
         </T>
       </View>
-      <NotificationPreview />
+      <View style={{ gap: 8 }}>
+        <T align="center" size={14} weight="semibold">
+          The moment you get paid, Payday asks:
+        </T>
+        <NotificationPreview />
+      </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {FEATURES.map((f) => (
           <View key={f.icon} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 16, flex: 1, gap: 6, paddingVertical: 14 }}>
