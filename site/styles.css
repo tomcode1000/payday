@@ -58,8 +58,55 @@ h3 { font-size: 20px; font-weight: 700; }
 .waves::before { content: ''; position: absolute; inset: auto -10% -40% 35%; height: 90%; background: radial-gradient(60% 60% at 60% 50%, #d4f2e3 0%, rgba(212, 242, 227, 0) 70%); z-index: -1; }
 
 /* Hero */
-.hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 48px; }
-.hero { padding-top: 56px; }
+/* Fills one screen under the 72px header; the phone runs off the bottom edge like the design */
+.hero { position: relative; overflow: hidden; padding: 0; height: clamp(440px, calc(100svh - 72px), 800px); background: linear-gradient(180deg, #f7fbf9 0%, #eef8f2 100%); }
+.hero .wrap { position: relative; height: 100%; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; }
+.hero-copy { padding-bottom: 24px; }
+.hero h1 { font-size: clamp(40px, min(5.6vw, 10vh), 84px); }
+.hero .lead { max-width: 30ch; margin: clamp(12px, 2.6vh, 22px) 0 clamp(18px, 3.6vh, 30px); color: #3b4a43; font-size: clamp(17px, 2.5vh, 20px); }
+.hero .btn.big { padding: clamp(13px, 2.2vh, 18px) 30px; }
+.hero .trust-line { margin-top: clamp(12px, 2.4vh, 22px); }
+.btn .arrow { font-size: 20px; line-height: 1; margin-left: 4px; transition: transform .2s; }
+.btn:hover .arrow { transform: translateX(3px); }
+.hero-curve { position: absolute; right: -24%; bottom: -105%; width: 72%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #17a86b 0%, #0e7a4f 45%, #0a5a3a 100%); }
+.hero-curve::before { content: ''; position: absolute; inset: -9%; border-radius: 50%; background: #d6f1e3; z-index: -1; }
+.hero-phone { position: relative; align-self: stretch; }
+.burst { position: absolute; left: 4%; top: 7%; width: 60px; height: 60px; z-index: 2; }
+.burst i { position: absolute; width: 5px; height: 22px; border-radius: 3px; background: #12a165; left: 26px; top: 0; transform-origin: 50% 60px; }
+.burst i:nth-child(1) { transform: rotate(-42deg); }
+.burst i:nth-child(2) { transform: rotate(-12deg); height: 26px; }
+.burst i:nth-child(3) { transform: rotate(18deg); }
+
+/* Realistic phone (iPhone 15 Pro proportions, 19.5:9) drawn in CSS */
+.iphone { --w: min(360px, 30vw, calc((100svh - 72px) * 0.5)); position: absolute; left: 50%; top: 11%; width: var(--w); aspect-ratio: 9 / 19.5; transform: translateX(-42%) rotate(11deg); border-radius: calc(var(--w) * 0.165); padding: calc(var(--w) * 0.013);
+  background: linear-gradient(135deg, #8d9297 0%, #43474b 18%, #2a2c2f 40%, #5b6064 62%, #1f2123 82%, #6f7479 100%);
+  box-shadow: 0 0 0 1px #1b1c1e, inset 0 0 0 1px rgba(255,255,255,.25), -30px 50px 70px -20px rgba(4, 45, 28, .55), -8px 14px 22px -6px rgba(0,0,0,.35); }
+.iphone > span { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #2a2c2f, #7c8186 60%, #34373a); }
+.btn-action { left: -3px; top: 17%; height: 4.5%; }
+.btn-vol { left: -3px; top: 25%; height: 8.5%; box-shadow: 0 calc(var(--w) * 0.24) 0 0 #4a4e52; }
+.btn-power { right: -3px; top: 27%; height: 13%; }
+.bezel { height: 100%; border-radius: calc(var(--w) * 0.152); background: #050505; padding: calc(var(--w) * 0.028); }
+.display { position: relative; height: 100%; overflow: hidden; border-radius: calc(var(--w) * 0.125); color: #fff; font-size: calc(var(--w) / 22);
+  background: radial-gradient(120% 60% at 80% 10%, #1c8f5d 0%, rgba(28,143,93,0) 60%), radial-gradient(90% 50% at 10% 90%, #0f6a45 0%, rgba(15,106,69,0) 70%), linear-gradient(165deg, #0d6b45 0%, #073b27 55%, #04261a 100%); }
+.display::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 70%, rgba(255,255,255,.06) 100%); }
+.island { position: absolute; top: 2.2%; left: 50%; transform: translateX(-50%); width: 33%; height: 4.6%; border-radius: 999px; background: #000; z-index: 3; }
+.status { position: absolute; top: 2.9%; left: 9%; right: 7%; display: flex; justify-content: space-between; align-items: center; font-size: 1em; }
+.status b { font-weight: 600; padding-left: 4%; }
+.status .icons { display: flex; align-items: center; gap: .35em; }
+.status svg { height: .78em; fill: #fff; }
+.batt { position: relative; width: 1.7em; height: .82em; border: 1.5px solid rgba(255,255,255,.55); border-radius: .28em; padding: 1px; }
+.batt i { display: block; width: 78%; height: 100%; background: #fff; border-radius: .14em; }
+.batt::after { content: ''; position: absolute; right: -4px; top: 30%; width: 2px; height: 40%; background: rgba(255,255,255,.55); border-radius: 0 2px 2px 0; }
+.lock-time { text-align: center; margin-top: 22%; font-size: 4.4em; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.lock-date { text-align: center; font-size: 1.15em; font-weight: 500; opacity: .9; margin-top: .3em; }
+.ncard { position: absolute; left: 4.5%; right: 4.5%; top: 31%; padding: 1em; border-radius: 1.4em; color: var(--ink); background: rgba(246, 250, 248, .9); backdrop-filter: blur(12px); box-shadow: 0 18px 40px -12px rgba(0,0,0,.45); }
+.nhead { display: flex; align-items: center; gap: .45em; font-size: .9em; color: var(--muted); }
+.nx { margin-left: auto; font-size: .95em; }
+.nt { font-weight: 700; font-size: 1.15em; margin-top: .6em; }
+.nb { font-size: 1em; color: #3b4a43; margin-top: .15em; }
+.nacts { display: grid; gap: .5em; margin-top: .9em; }
+.nacts span { text-align: center; padding: .62em 0; border-radius: 999px; background: #e3eee8; font-weight: 600; font-size: 1em; color: #1d3a2d; }
+.nacts span:first-child { background: #d4ecdf; }
 
 /* Phone mock */
 .phone { width: 330px; height: 660px; margin: 0 auto; border-radius: 48px; background: #101a15; padding: 12px; box-shadow: 0 40px 80px -30px rgba(14, 122, 79, 0.45); transform: rotate(4deg); }
@@ -191,6 +238,12 @@ footer a:hover { color: var(--ink); }
   .hero .wrap, .split, .cta .wrap, .dl-hero .wrap { grid-template-columns: 1fr; }
   .steps, .verdicts, .cards4, .install, .install .steps { grid-template-columns: 1fr; }
   .phone { width: 280px; height: 560px; transform: none; }
+  .hero { height: auto; }
+  .hero .wrap { gap: 8px; padding-top: 40px; }
+  .hero-copy { padding-bottom: 0; }
+  .hero-phone { height: 420px; }
+  .iphone { --w: 260px; top: 30px; transform: translateX(-50%) rotate(8deg); }
+  .hero-curve { width: 140%; right: -60%; bottom: -30%; }
   .notif { top: 200px; }
   .qr { border-left: 0; padding-left: 0; }
   section { padding: 64px 0; }

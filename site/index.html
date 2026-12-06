@@ -36,8 +36,6 @@
       <a class="brand" href="#top"><svg width="34" height="34"><use href="#logo" /></svg>Payday</a>
       <nav aria-label="Main">
         <a href="#how">How it works</a>
-        <a href="#fair-price">Fair price</a>
-        <a href="#ledger">Skipped ledger</a>
         <a href="#trust">Security</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -46,23 +44,32 @@
   </header>
 
   <main id="top">
-    <section class="hero waves">
+    <section class="hero">
+      <div class="hero-curve" aria-hidden="true"></div>
       <div class="wrap">
-        <div>
+        <div class="hero-copy">
           <h1>Get paid.<br />Keep some.</h1>
-          <p class="lead">When USDC lands in your wallet, Payday asks if you want to save a slice into US stocks. Then it checks the price against CoinGecko before you buy.</p>
-          <a class="btn big" href="download.html"><svg><use href="#android" /></svg>Download for Android</a>
-          <div class="trust-line"><svg><use href="#shield" /></svg>Your wallet, your keys. Open source. Price data by CoinGecko.</div>
+          <p class="lead">When you get paid in USDC, Payday helps you save 10–20% into the S&amp;P 500 with one tap, after checking the price is fair.</p>
+          <a class="btn big" href="download.html"><svg><use href="#android" /></svg>Download for Android<span class="arrow" aria-hidden="true">→</span></a>
+          <div class="trust-line"><svg><use href="#shield" /></svg>Safe. Open source. Yours.</div>
         </div>
-        <div class="phone" aria-label="Payday notification on a phone lock screen">
-          <div class="screen">
-            <div class="clock">9:41</div>
-            <div class="date">Monday, 7 December</div>
-            <div class="notif">
-              <div class="app"><svg width="16" height="16"><use href="#logo" /></svg>Payday · now</div>
-              <div class="t">You got paid $500</div>
-              <div class="b">Save 10% ($50) into SPYx? Payday checks the price first.</div>
-              <div class="acts"><span>Save 10%</span><span>Save 20%</span><span>Not now</span></div>
+        <div class="hero-phone">
+          <span class="burst" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="iphone" role="img" aria-label="Phone lock screen with a Payday notification: You got paid $500. Save 10% into the S&amp;P 500?">
+            <span class="btn-action"></span><span class="btn-vol"></span><span class="btn-power"></span>
+            <div class="bezel">
+              <div class="display">
+                <div class="island"></div>
+                <div class="status"><b>9:41</b><span class="icons"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.5l2.4-2.9a3.6 3.6 0 0 0-4.8 0z"/><path d="M8 4.6c2.2 0 4.2.8 5.7 2.2l1.6-1.9A11 11 0 0 0 8 2 11 11 0 0 0 .7 4.9l1.6 1.9A8.5 8.5 0 0 1 8 4.6z"/></svg><span class="batt"><i></i></span></span></div>
+                <div class="lock-time">9:41</div>
+                <div class="lock-date">Monday, 7 December</div>
+                <div class="ncard">
+                  <div class="nhead"><svg width="18" height="18"><use href="#logo" /></svg>Payday · now<span class="nx">✕</span></div>
+                  <div class="nt">You got paid $500.</div>
+                  <div class="nb">Save 10% into the S&amp;P 500?</div>
+                  <div class="nacts"><span>Save 10%</span><span>Save 20%</span><span>Not now</span></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

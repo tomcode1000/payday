@@ -52,6 +52,14 @@
           "defaultChannel": "payments",
           "icon": "./assets/images/notification-icon.png"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
     ],
     "scheme": "payday",
