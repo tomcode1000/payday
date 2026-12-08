@@ -2,7 +2,7 @@
 # One-time setup of the Payday server on the existing Lightsail box (the one already running Detour).
 # Run on the instance:
 #   curl -fsSL https://raw.githubusercontent.com/tomcode1000/payday/main/server/deploy/lightsail-setup.sh | bash -s payday.54-255-109-186.sslip.io
-# It adds Payday as its own service on 127.0.0.1:8787 and adds one site block to Caddy.
+# It adds Payday as its own service on 127.0.0.1:8791 and adds one site block to Caddy.
 # Detour's service and its Caddy block are left as they are.
 # Keys go in /opt/payday/server/.env, typed on the server; this script never asks for them.
 set -euo pipefail
@@ -32,7 +32,7 @@ COINGECKO_KEY_TYPE=pro
 JUDGE_TREASURY_SECRET=
 JUDGE_CONFIG=data/judge-mints.json
 JUDGE_DAILY_LIMIT=40
-PORT=8787
+PORT=8791
 STORE_PATH=data/store.json
 POLL_MS=20000
 ENV
@@ -61,7 +61,7 @@ if ! sudo grep -q "^$DOMAIN {" /etc/caddy/Caddyfile; then
 
 $DOMAIN {
   encode gzip
-  reverse_proxy 127.0.0.1:8787
+  reverse_proxy 127.0.0.1:8791
 }
 CADDY
 fi
