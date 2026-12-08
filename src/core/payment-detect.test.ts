@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectIncoming, type ParsedTx } from './payment-detect'
+import { detectIncoming, ownerDelta, type ParsedTx } from './payment-detect'
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 const ME = 'MeWa11et11111111111111111111111111111111111'
@@ -111,4 +111,22 @@ describe('detectIncoming', () => {
   it('null blockTime becomes null', () => {
     expect(detectIncoming(payment({ blockTime: undefined }), ME, MINTS)[0].blockTime).toBeNull()
   })
+})
+
+describe('ownerDelta', () => {
+  const O = 'Owner1111111111111111111111111111111111111'
+  const X = 'Other1111111111111111111111111111111111111'
+  const M = 'Mint11111111111111111111111111111111111111'
+  const N = 'Mint21111111111111111111111111111111111111'
+  const bal = (accountIndex: number, owner: string, mint: string, amount: string) => ({ accountIndex, owner, mint, uiTokenAmount: { amount, decimals: 6 } })
+  const tx = (pre: ReturnType<typeof bal>[], post: ReturnType<typeof bal>[]) => ({ signature: 's', err: null, accountKeys: [], preTokenBalances: pre, postTokenBalances: post })
+
+  it('counts a new account as arriving from zero', () => expect(ownerDelta(tx([], [bal(1, O, M, '70')]), O, M)).toBe(70n))
+  it('nets changes across the owner’s accounts of that mint', () => {
+    expect(ownerDelta(tx([bal(1, O, M, '10'), bal(2, O, M, '5')], [bal(1, O, M, '30'), bal(2, O, M, '0')]), O, M)).toBe(15n)
+  })
+  it('ignores other owners and other mints', () => {
+    expect(ownerDelta(tx([], [bal(1, X, M, '99'), bal(2, O, N, '99')]), O, M)).toBe(0n)
+  })
+  it('a closed account counts as its balance leaving', () => expect(ownerDelta(tx([bal(1, O, M, '40')], []), O, M)).toBe(-40n))
 })

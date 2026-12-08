@@ -3,10 +3,10 @@
 
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token'
 import { PublicKey } from '@solana/web3.js'
-import { detectIncoming } from '../../src/core/payment-detect'
+import { detectIncoming, ownerDelta, type ParsedTx } from '../../src/core/payment-detect'
 import { amountToSave, type SaveRule } from '../../src/core/split'
 import type { ChainReader } from './chain'
-import { paymentPush, type Pusher } from './push'
+import { autoInvestPush, paymentPush, type Pusher } from './push'
 import type { Cluster, Registration, Store } from './store'
 
 export interface WatcherDeps {
@@ -98,6 +98,10 @@ export class Watcher {
       if (!this.d.store.markSeen(sig, this.now())) continue
       const tx = await chain.parsedTx(sig)
       if (!tx) continue
+      if (await this.linkPayment(tx, reg, mint)) {
+        found++
+        continue
+      }
       for (const pay of detectIncoming(tx, owner, new Set([mint]), BigInt(reg.minPayment))) {
         found++
         const save = amountToSave(pay.amount, ruleOf(reg))
@@ -129,5 +133,44 @@ export class Watcher {
       }
     }
     return found
+  }
+
+  /**
+   * A payment made through the freelancer's auto-invest link (v2). Trusted only if what
+   * actually landed matches what the server built: the kept USDC, and at least the
+   * quoted minimum of the stock. Anything else falls back to the normal "save?" flow.
+   */
+  private async linkPayment(tx: ParsedTx, reg: Registration, usdcMint: string): Promise<boolean> {
+    if (tx.err) return false
+    const rec = this.d.store.autopayFor(tx.accountKeys.map((k) => k.pubkey))
+    if (!rec || rec.owner !== reg.owner || rec.cluster !== reg.cluster) return false
+    this.d.store.dropAutopay(rec.reference)
+    if (rec.decision !== 'invest' || !rec.stockMint) return false
+    const stockIn = ownerDelta(tx, reg.owner, rec.stockMint)
+    const landed = ownerDelta(tx, reg.owner, usdcMint) >= BigInt(rec.keep) && stockIn > 0n && stockIn >= BigInt(rec.minStockOut ?? '1')
+    if (!landed) return false
+
+    const { owner, cluster } = reg
+    const total = BigInt(rec.total)
+    const invest = BigInt(rec.invest)
+    this.d.store.log({ kind: 'payment', owner, cluster, signature: tx.signature, amount: rec.total, detail: { via: 'link', save: rec.invest }, atMs: this.now() })
+    this.d.store.log({
+      kind: 'save',
+      owner,
+      cluster,
+      signature: tx.signature,
+      amount: rec.invest,
+      detail: { stockId: rec.stockId, termsHash: rec.termsHash ?? '', from: tx.signature, auto: true, stockOut: stockIn.toString() },
+      atMs: this.now(),
+    })
+    if (reg.pushToken) {
+      const localText = reg.currency !== 'usd' ? await this.d.localText?.(Number(total) / 1e6, reg.currency).catch(() => undefined) : undefined
+      const res = await this.d.pusher.send(
+        autoInvestPush({ pushToken: reg.pushToken, total, invest, stockName: rec.stockName ?? rec.stockId, signature: tx.signature, cluster, localText }),
+      )
+      this.d.store.log({ kind: 'push', owner, cluster, signature: tx.signature, detail: { ...res, auto: true }, atMs: this.now() })
+    }
+    this.d.log?.(`auto-invest ${cluster} ${owner.slice(0, 4)}… ${rec.invest} into ${rec.stockId}`)
+    return true
   }
 }

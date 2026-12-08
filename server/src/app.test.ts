@@ -295,3 +295,91 @@ describe('isPubkey', () => {
     for (const bad of ['', 'abc', 42, null, '0'.repeat(44)]) expect(isPubkey(bad)).toBe(false)
   })
 })
+
+describe('auto-invest link routes (v2)', () => {
+  const client = Keypair.generate()
+  const linkPath = (amount = '500', c = 'devnet', to = owner) => `/pay?to=${to}&amount=${amount}&cluster=${c}`
+  const autoOn = (d: AppDeps, c: 'devnet' | 'mainnet' = 'devnet') =>
+    d.store.upsert({ owner, cluster: c, pushToken: null, percentBps: 1000, minPayment: '0', currency: 'usd', basket: [{ stockId: SPY.id, weightBps: 10_000 }], autoInvest: true, updatedAtMs: 0 })
+
+  it('GET /pay gives the label and icon wallets show', async () => {
+    const { call } = await start()
+    const r = (await call('GET', linkPath())).body
+    expect(r.label).toBe('Payday')
+    expect(r.icon).toMatch(/^https:\/\/.+\.png$/)
+  })
+
+  it('POST /pay (devnet) builds the split payment for the client to sign, and remembers it', async () => {
+    const { call, d } = await start()
+    autoOn(d)
+    const r = await call('POST', linkPath(), { account: client.publicKey.toBase58() })
+    expect(r.status).toBe(200)
+    expect(r.body.message).toContain('$50 into SP500 xStock')
+    const tx = Transaction.from(Buffer.from(r.body.transaction, 'base64'))
+    expect(tx.feePayer?.equals(treasury.publicKey)).toBe(true)
+    expect(tx.signatures.some((s) => s.publicKey.equals(client.publicKey))).toBe(true)
+    const rec = d.store.autopayFor(tx.instructions[1].keys.map((k) => k.pubkey.toBase58()))
+    expect(rec).toMatchObject({ owner, decision: 'invest', invest: '50000000', keep: '450000000' })
+  })
+
+  it('POST /pay with auto-invest off is a plain USDC payment', async () => {
+    const { call } = await start()
+    const r = await call('POST', linkPath(), { account: client.publicKey.toBase58() })
+    expect(r.body.message).toBe(`Pay $500 USDC to ${owner.slice(0, 4)}…${owner.slice(-4)}.`)
+  })
+
+  it('POST /pay rejects bad input', async () => {
+    const { call } = await start()
+    const acct = { account: client.publicKey.toBase58() }
+    expect((await call('POST', linkPath(), { account: 'nope' })).status).toBe(400)
+    expect((await call('POST', linkPath(), { account: owner })).status).toBe(400) // paying yourself
+    expect((await call('POST', linkPath('0'), acct)).status).toBe(400)
+    expect((await call('POST', linkPath('20000'), acct)).status).toBe(400)
+    expect((await call('POST', linkPath('5', 'testnet'), acct)).status).toBe(400)
+    expect((await call('POST', linkPath('5', 'devnet', 'junk'), acct)).status).toBe(400)
+  })
+
+  it('POST /pay on mainnet needs the mainnet tools', async () => {
+    const { call } = await start()
+    expect((await call('POST', linkPath('500', 'mainnet'), { account: client.publicKey.toBase58() })).status).toBe(503)
+  })
+
+  it('POST /pay on devnet needs judge mode', async () => {
+    const { call } = await start({}, { judge: false })
+    expect((await call('POST', linkPath(), { account: client.publicKey.toBase58() })).status).toBe(404)
+  })
+
+  it('caps how often one link can build transactions', async () => {
+    const { call } = await start({ linkLimiter: new DailyLimiter(2, () => NOW) })
+    const acct = { account: client.publicKey.toBase58() }
+    expect((await call('POST', linkPath(), acct)).status).toBe(200)
+    expect((await call('POST', linkPath(), acct)).status).toBe(200)
+    expect((await call('POST', linkPath(), acct)).status).toBe(429)
+  })
+
+  it('GET /pay/preview shows what a payment would do right now, read-only', async () => {
+    const { call, d } = await start()
+    autoOn(d)
+    const r = (await call('GET', `/pay/preview?to=${owner}&amount=500&cluster=devnet`)).body
+    expect(r).toMatchObject({ decision: 'invest', invest: '50000000', keep: '450000000', attribution: 'Price data by CoinGecko' })
+    expect(r.check.quote).toBeUndefined()
+  })
+
+  it('POST /judge/link-pay: the demo client pays through the link and the stock is minted', async () => {
+    const { call, d, sent } = await start()
+    autoOn(d)
+    const r = await call('POST', '/judge/link-pay', { owner, usdc: '500' })
+    expect(r.body).toMatchObject({ signature: 'SiG', decision: 'invest', invest: '50000000' })
+    expect(BigInt(r.body.stockOut)).toBeGreaterThan(0n)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].verifySignatures(true)).toBe(true)
+  })
+
+  it('POST /register stores the auto-invest switch', async () => {
+    const { call, d } = await start()
+    await call('POST', '/register', { owner, cluster: 'devnet', autoInvest: true })
+    expect(d.store.get(owner, 'devnet')?.autoInvest).toBe(true)
+    await call('POST', '/register', { owner, cluster: 'devnet' })
+    expect(d.store.get(owner, 'devnet')?.autoInvest).toBe(false)
+  })
+})

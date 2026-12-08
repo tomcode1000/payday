@@ -1,10 +1,12 @@
 // HTTP routes. Dependencies are injected so every route can be tested offline.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { PublicKey, Transaction, type Connection } from '@solana/web3.js'
+import { Keypair, PublicKey, Transaction, type Connection } from '@solana/web3.js'
+import { AutopayError } from '../../src/core/autopay'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
 import { buildLedger } from '../../src/core/ledger'
 import { RuleError, validateRule } from '../../src/core/split'
+import { buildDevnetAutopayTx, buildMainnetAutopayTx, clientMessage, planAutopay, recordOf, type MainnetTools } from './autopay'
 import { CheckError, runCheck, type CheckDeps, type CheckResult } from './check'
 import { CoinGeckoError } from './coingecko'
 import { buildBuyTx, buildPayTx, DailyLimiter, JudgeError, verifyJudgeTx, type JudgeConfig } from './judge'
@@ -22,6 +24,12 @@ export interface AppDeps extends CheckDeps {
     send: (tx: Transaction) => Promise<string>
     limiter?: DailyLimiter
   }
+  /** v2 auto-invest links on mainnet: blockhash, lookup tables, token programs. */
+  mainnetTools?: MainnetTools
+  /** Caps how many link transactions one recipient's link can build per day. */
+  linkLimiter?: DailyLimiter
+  /** Public https URL of this server; used for the icon wallets show on the link. */
+  publicUrl?: string
 }
 
 class HttpError extends Error {
@@ -90,6 +98,20 @@ const json = (res: ServerResponse, status: number, body: unknown) => {
   res.end(JSON.stringify(body, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)))
 }
 
+/** A link payment's decision as the app shows it (no raw quote). */
+function previewOf(plan: Awaited<ReturnType<typeof planAutopay>>) {
+  return {
+    decision: plan.decision,
+    total: plan.total.toString(),
+    invest: plan.invest.toString(),
+    keep: plan.keep.toString(),
+    stockId: plan.stockId,
+    reasons: plan.reasons,
+    check: plan.check ? publicCheck(plan.check) : null,
+    attribution: 'Price data by CoinGecko',
+  }
+}
+
 /** What the app shows; the raw Jupiter quote stays on the server. */
 export function publicCheck(c: CheckResult) {
   const { quote: _quote, ...rest } = c
@@ -144,6 +166,7 @@ export function createApp(d: AppDeps): Server {
         minPayment: parseUsdcOrZero(body.minPayment),
         currency: String(body.currency ?? 'usd').toLowerCase(),
         basket: Array.isArray(body.basket) ? (body.basket as Registration['basket']) : [{ stockId: 'sp500-xstock', weightBps: 10_000 }],
+        autoInvest: body.autoInvest === true,
         updatedAtMs: Date.now(),
       }
       if (!/^[a-z]{3,4}$/.test(reg.currency)) throw new HttpError(400, 'Bad currency')
@@ -214,6 +237,71 @@ export function createApp(d: AppDeps): Server {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
       return { found: await d.watcher.scan(body.owner, cluster(body.cluster)) }
+    },
+
+    // ---- v2: auto-invest links (Solana Pay transaction requests) ----
+
+    // The wallet shows this label and icon before it asks for the transaction.
+    'GET /pay': async () => ({
+      label: 'Payday',
+      icon: 'https://raw.githubusercontent.com/tomcode1000/payday/main/assets/images/icon.png',
+    }),
+
+    // The client's wallet sends its address; we answer with the one transaction it signs.
+    'POST /pay': async (req, url) => {
+      const to = url.searchParams.get('to')
+      if (!isPubkey(to)) throw new HttpError(400, 'to must be a wallet address')
+      const c = cluster(url.searchParams.get('cluster'))
+      const total = parseUsdc(url.searchParams.get('amount'))
+      const body = await readJson(req)
+      if (!isPubkey(body.account)) throw new HttpError(400, 'account must be a wallet address')
+      if (body.account === to) throw new HttpError(400, 'You cannot pay yourself through your own link.')
+      if (d.linkLimiter && !d.linkLimiter.take(`${c}:${to}`)) throw new HttpError(429, 'This link has been used too many times today.')
+      const client = new PublicKey(body.account)
+      const plan = await planAutopay(d, to, c, d.store.get(to, c), total)
+      const reference = Keypair.generate().publicKey
+      let transaction: string
+      if (c === 'devnet') {
+        const j = requireJudge()
+        const { blockhash } = await j.connection.getLatestBlockhash()
+        const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, client, reference, blockhash)
+        transaction = tx.serialize({ requireAllSignatures: false }).toString('base64')
+        const stockMint = j.cfg.testStocks[plan.stockId]
+        d.store.putAutopay(recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined))
+      } else {
+        if (!d.mainnetTools) throw new HttpError(503, 'Mainnet links are not configured on this server.')
+        const tx = await buildMainnetAutopayTx(d.jup, d.mainnetTools, plan, client, reference)
+        transaction = Buffer.from(tx.serialize()).toString('base64')
+        d.store.putAutopay(recordOf(plan, reference, Date.now()))
+      }
+      return { transaction, message: clientMessage(plan) }
+    },
+
+    // What a client paying `amount` through the link right now would trigger. Read-only.
+    'GET /pay/preview': async (_req, url) => {
+      const to = url.searchParams.get('to')
+      if (!isPubkey(to)) throw new HttpError(400, 'to must be a wallet address')
+      const c = cluster(url.searchParams.get('cluster'))
+      const plan = await planAutopay(d, to, c, d.store.get(to, c), parseUsdc(url.searchParams.get('amount')))
+      return previewOf(plan)
+    },
+
+    // Judge mode: a demo client pays the judge through their own link (treasury plays the client).
+    'POST /judge/link-pay': async (req) => {
+      const j = requireJudge()
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      limit(j, body.owner)
+      const total = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
+      if (total > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
+      const plan = await planAutopay(d, body.owner, 'devnet', d.store.get(body.owner, 'devnet'), total)
+      const reference = Keypair.generate().publicKey
+      const { blockhash } = await j.connection.getLatestBlockhash()
+      const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, j.cfg.treasury.publicKey, reference, blockhash)
+      const stockMint = j.cfg.testStocks[plan.stockId]
+      d.store.putAutopay(recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined))
+      const signature = await j.send(tx)
+      return { signature, cluster: 'devnet', ...previewOf(plan), stockOut: stockOut.toString() }
     },
 
     'GET /judge/config': async () => {
@@ -300,7 +388,7 @@ export function createApp(d: AppDeps): Server {
       const status =
         e instanceof HttpError
           ? e.status
-          : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError
+          : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError || e instanceof AutopayError
             ? 400
             : e instanceof JupiterError || e instanceof CoinGeckoError
               ? 502

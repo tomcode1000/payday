@@ -5,6 +5,7 @@
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "simulate:link": "tsx --env-file-if-exists=.env src/scripts/simulate-link.ts",
     "sweep": "tsx --env-file-if-exists=.env src/scripts/sweep.ts",
     "eval": "tsx --env-file-if-exists=.env ../eval/run.mts",
     "judge:setup": "tsx --env-file-if-exists=.env src/scripts/judge-setup.ts",

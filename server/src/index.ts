@@ -10,6 +10,7 @@ import { Web3Chain } from './chain'
 import { CoinGecko } from './coingecko'
 import { DailyLimiter, sendJudgeTx, type JudgeConfig } from './judge'
 import { Jupiter, USDC_MINT } from './jupiter'
+import { web3MainnetTools } from './mainnet-tools'
 import { Pusher } from './push'
 import { Store } from './store'
 import { Watcher } from './watcher'
@@ -55,6 +56,9 @@ const app = createApp({
   decimalsOf: (mint) => chains.mainnet.decimals(mint),
   store,
   watcher,
+  mainnetTools: web3MainnetTools(mainnet),
+  linkLimiter: new DailyLimiter(Number(env.LINK_DAILY_LIMIT ?? 200)),
+  publicUrl: env.PUBLIC_URL,
   judge: judgeCfg && {
     cfg: judgeCfg,
     connection: devnet,

@@ -51,6 +51,51 @@ export class Jupiter {
     if (!res.ok || !body.swapTransaction) throw new JupiterError(body.error ?? `Jupiter swap failed (${res.status})`)
     return { tx: body.swapTransaction, lastValidBlockHeight: body.lastValidBlockHeight ?? 0 }
   }
+
+  /**
+   * Swap instructions to compose into a bigger transaction (auto-invest links):
+   * `payer` (the client) pays the USDC; the stock lands in `destinationTokenAccount`
+   * (the freelancer's token account, created earlier in the same transaction).
+   */
+  async swapInstructions(quote: JupiterQuote, payer: string, destinationTokenAccount: string): Promise<JupSwapInstructions> {
+    const res = await this.f(`${this.base}/swap-instructions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        quoteResponse: quote,
+        userPublicKey: payer,
+        destinationTokenAccount,
+        wrapAndUnwrapSol: false,
+        dynamicComputeUnitLimit: true,
+        prioritizationFeeLamports: 'auto',
+      }),
+    })
+    const body = (await res.json().catch(() => ({}))) as Partial<JupSwapInstructions> & { error?: string }
+    if (!res.ok || body.error || !body.swapInstruction) throw new JupiterError(body.error ?? `Jupiter swap-instructions failed (${res.status})`)
+    return {
+      computeBudgetInstructions: body.computeBudgetInstructions ?? [],
+      setupInstructions: body.setupInstructions ?? [],
+      swapInstruction: body.swapInstruction,
+      cleanupInstruction: body.cleanupInstruction ?? null,
+      otherInstructions: body.otherInstructions ?? [],
+      addressLookupTableAddresses: body.addressLookupTableAddresses ?? [],
+    }
+  }
+}
+
+export interface JupIx {
+  programId: string
+  accounts: { pubkey: string; isSigner: boolean; isWritable: boolean }[]
+  data: string
+}
+
+export interface JupSwapInstructions {
+  computeBudgetInstructions: JupIx[]
+  setupInstructions: JupIx[]
+  swapInstruction: JupIx
+  cleanupInstruction: JupIx | null
+  otherInstructions: JupIx[]
+  addressLookupTableAddresses: string[]
 }
 
 export const routeLabel = (q: JupiterQuote) =>

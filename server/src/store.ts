@@ -3,6 +3,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import type { AutopayRecord } from './autopay'
 
 export type Cluster = 'mainnet' | 'devnet'
 
@@ -16,6 +17,8 @@ export interface Registration {
   minPayment: string
   currency: string
   basket: { stockId: string; weightBps: number }[]
+  /** v2: invest the saved share automatically when a client pays through the Payday link. */
+  autoInvest?: boolean
   updatedAtMs: number
 }
 
@@ -33,6 +36,8 @@ interface Data {
   registrations: Record<string, Registration>
   seen: Record<string, number>
   events: PaydayEvent[]
+  /** Link payments built but not yet seen on-chain, by Solana Pay reference. */
+  autopays?: Record<string, AutopayRecord>
 }
 
 const key = (owner: string, cluster: Cluster) => `${cluster}:${owner}`
@@ -86,6 +91,31 @@ export class Store {
     this.data.events.push(e)
     if (this.data.events.length > 2000) this.data.events.splice(0, this.data.events.length - 2000)
     this.save()
+  }
+
+  putAutopay(r: AutopayRecord) {
+    const all = (this.data.autopays ??= {})
+    all[r.reference] = r
+    const keys = Object.keys(all)
+    if (keys.length > 2000) {
+      for (const k of keys.sort((a, b) => all[a].atMs - all[b].atMs).slice(0, keys.length - 1500)) delete all[k]
+    }
+    this.save()
+  }
+
+  /** The link payment a transaction belongs to, if any of its account keys is one of our references. */
+  autopayFor(accountKeys: string[]): AutopayRecord | undefined {
+    const all = this.data.autopays ?? {}
+    for (const k of accountKeys) if (all[k]) return all[k]
+    return undefined
+  }
+
+  /** Once matched to a landed payment, a reference is spent: it can never match twice. */
+  dropAutopay(reference: string) {
+    if (this.data.autopays?.[reference]) {
+      delete this.data.autopays[reference]
+      this.save()
+    }
   }
 
   events(owner: string, cluster?: Cluster): PaydayEvent[] {

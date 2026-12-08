@@ -226,3 +226,114 @@ describe('Watcher', () => {
     expect(ruleOf(reg())).toMatchObject({ percentBps: 1000, minPayment: 1_000_000n, maxSave: null })
   })
 })
+
+describe('Watcher: auto-invest link payments (v2)', () => {
+  const STOCK = Keypair.generate().publicKey.toBase58()
+  const REF = Keypair.generate().publicKey.toBase58()
+  const rec = (over: Record<string, unknown> = {}) => ({
+    reference: REF,
+    owner: OWNER,
+    cluster: 'mainnet' as const,
+    total: '500000000',
+    invest: '50000000',
+    keep: '450000000',
+    stockId: 'sp500-xstock',
+    stockName: 'SP500 xStock',
+    stockMint: STOCK,
+    minStockOut: '6800000',
+    decision: 'invest' as const,
+    termsHash: 'h'.repeat(64),
+    atMs: 1,
+    ...over,
+  })
+  /** A link payment: client keeps-transfer + stock arriving, with the reference among the account keys. */
+  function linkPay(chain: FakeChain, sig: string, opts: { keep?: bigint; stockIn?: bigint; ref?: string } = {}) {
+    const keep = opts.keep ?? 450_000_000n
+    chain.sigs.unshift(sig)
+    chain.txs.set(sig, {
+      signature: sig,
+      blockTime: 1,
+      err: null,
+      accountKeys: [
+        { pubkey: CLIENT, signer: true },
+        { pubkey: opts.ref ?? REF, signer: false },
+      ],
+      preTokenBalances: [
+        { accountIndex: 2, mint: USDC, owner: CLIENT, uiTokenAmount: { amount: '500000000', decimals: 6 } },
+        { accountIndex: 3, mint: USDC, owner: OWNER, uiTokenAmount: { amount: '0', decimals: 6 } },
+      ],
+      postTokenBalances: [
+        { accountIndex: 2, mint: USDC, owner: CLIENT, uiTokenAmount: { amount: '0', decimals: 6 } },
+        { accountIndex: 3, mint: USDC, owner: OWNER, uiTokenAmount: { amount: String(keep), decimals: 6 } },
+        { accountIndex: 4, mint: STOCK, owner: OWNER, uiTokenAmount: { amount: String(opts.stockIn ?? 6_850_000n), decimals: 8 } },
+      ],
+    })
+  }
+
+  it('recognises the link payment, logs payment + save, and sends the "already invested" push', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec())
+    linkPay(chain, 'L1')
+    expect(await w.scan(OWNER, 'mainnet')).toBe(1)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].title).toBe('You got paid $500 (₦725,000)')
+    expect(sent[0].body).toBe('$50 went into SP500 xStock on the way in, at a fair price. Nothing to do.')
+    expect(sent[0].data.kind).toBe('autoinvest')
+    expect(sent[0].categoryId).toBeUndefined() // no Save buttons: there is nothing to do
+    const ev = store.events(OWNER, 'mainnet')
+    const save = ev.find((e) => e.kind === 'save')!
+    expect(save).toMatchObject({ amount: '50000000', signature: 'L1' })
+    expect(save.detail).toMatchObject({ from: 'L1', auto: true, stockOut: '6850000' })
+    expect(ev.find((e) => e.kind === 'payment')).toMatchObject({ amount: '500000000' })
+  })
+
+  it('a reference is spent once matched: it can never vouch for a second transaction', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec())
+    linkPay(chain, 'L1')
+    linkPay(chain, 'L2')
+    await w.scan(OWNER, 'mainnet')
+    expect(sent.map((m) => m.data.kind)).toEqual(['autoinvest', 'payment'])
+  })
+
+  it('falls back to the normal "save?" push if less stock arrived than quoted', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec())
+    linkPay(chain, 'L1', { stockIn: 6_000_000n })
+    await w.scan(OWNER, 'mainnet')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].data.kind).toBe('payment')
+    expect(store.events(OWNER, 'mainnet').some((e) => e.kind === 'save')).toBe(false)
+  })
+
+  it('falls back if the kept USDC is short (a tampered transaction)', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec())
+    linkPay(chain, 'L1', { keep: 100_000_000n })
+    await w.scan(OWNER, 'mainnet')
+    expect(sent[0].data.kind).toBe('payment')
+  })
+
+  it('a link payment that was not invested (price check said wait) gets the normal push', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec({ decision: 'wait', invest: '0', keep: '500000000' }))
+    linkPay(chain, 'L1', { keep: 500_000_000n, stockIn: 0n })
+    await w.scan(OWNER, 'mainnet')
+    expect(sent[0].data.kind).toBe('payment')
+    expect(sent[0].data.save).toBe('50000000')
+  })
+
+  it("ignores a reference recorded for someone else's link", async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putAutopay(rec({ owner: CLIENT }))
+    linkPay(chain, 'L1')
+    await w.scan(OWNER, 'mainnet')
+    expect(sent[0].data.kind).toBe('payment')
+  })
+})

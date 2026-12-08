@@ -89,3 +89,19 @@ export function detectIncoming(
   }
   return out
 }
+
+/** Net change of `owner`'s balance of `mint` in a transaction (base units; negative = sent). */
+export function ownerDelta(tx: ParsedTx, owner: string, mint: string): bigint {
+  const pre = new Map(tx.preTokenBalances.map((b) => [b.accountIndex, b]))
+  let sum = 0n
+  const seen = new Set<number>()
+  for (const post of tx.postTokenBalances) {
+    seen.add(post.accountIndex)
+    if (post.owner !== owner || post.mint !== mint) continue
+    sum += BigInt(post.uiTokenAmount.amount) - BigInt(pre.get(post.accountIndex)?.uiTokenAmount.amount ?? '0')
+  }
+  for (const [i, b] of pre) {
+    if (!seen.has(i) && b.owner === owner && b.mint === mint) sum -= BigInt(b.uiTokenAmount.amount)
+  }
+  return sum
+}

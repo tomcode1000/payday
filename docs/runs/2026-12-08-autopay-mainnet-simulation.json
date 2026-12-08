@@ -1,0 +1,57 @@
+{
+  "what": "Auto-invest link payment, simulated on Solana mainnet (nothing signed or sent)",
+  "ranAt": "2026-12-08T13:31:53.841Z",
+  "rpc": "mainnet-beta (simulateTransaction, sigVerify=false, replaceRecentBlockhash=true)",
+  "payment": {
+    "totalUsdc": 100,
+    "investUsdc": 10,
+    "keepUsdc": 90,
+    "stock": {
+      "id": "sp500-xstock",
+      "symbol": "SPYx",
+      "name": "SP500 xStock",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+    }
+  },
+  "liveCheckDecision": "invest",
+  "forcedInvestForSimulation": false,
+  "check": {
+    "verdict": "buy",
+    "reasons": [
+      "Price is in line with the market."
+    ],
+    "spotUsd": 723.76,
+    "premiumVsSpot": 0.007877808553168109,
+    "route": "Raydium CLMM",
+    "termsHash": "880190df82389071ba6a4ec13c6a90953ae00646b5bb0dc8d9c725fa7ab68ab6"
+  },
+  "clientSees": "Pay $100 to DK8i…gDbv: $90 in USDC and $10 into SP500 xStock for them, at a price checked against CoinGecko.",
+  "memo": "payday:auto:v1:880190df82389071ba6a4ec13c6a90953ae00646b5bb0dc8d9c725fa7ab68ab6",
+  "simulatedPayer": "MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa",
+  "freelancer": {
+    "address": "DK8ipWhMLnf5hRR6nZT3nBrs7JSrJRhMjir2B4migDbv",
+    "note": "fresh address with no token accounts before this payment"
+  },
+  "result": {
+    "err": null,
+    "unitsConsumed": 127344,
+    "freelancerUsdcAfter": "90000000",
+    "freelancerStockAfter": "1370876",
+    "expectedMinStock": "1364020",
+    "transactionBytes": 898
+  },
+  "logsTail": [
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+    "Program log: Instruction: TransferChecked",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4224 of 1306645 compute units",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 61933 of 1364228 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 /OoUAAAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [1]",
+    "Program log: Memo (len 79): \"payday:auto:v1:880190df82389071ba6a4ec13c6a90953ae00646b5bb0dc8d9c725fa7ab68ab6\"",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 29639 of 1302295 compute units",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr success"
+  ]
+}
