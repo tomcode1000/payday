@@ -1,15 +1,14 @@
 // Welcome / connect. The hero is the product itself: the payday notification.
 
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useState } from 'react'
-import { View } from 'react-native'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
 
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { useSession } from '../session'
 import { Dayo, type DayoMood } from '../ui/dayo'
-import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
+import { Btn, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
 
 // Dayo shows off his reactions on the first screen: calm, a payment arrives, it gets invested.
 const SHOWCASE: DayoMood[] = ['calm', 'paid', 'invested']
@@ -46,11 +45,74 @@ export function NotificationPreview({ alert = LINK_ALERT }: { alert?: { title: s
   )
 }
 
-const FEATURES = [
-  { icon: 'flash' as const, label: 'Invested on\nthe way in' },
-  { icon: 'shield-checkmark' as const, label: 'Fair price\ncheck' },
-  { icon: 'key' as const, label: 'Your keys,\nyour money' },
+// Both ways to invest, as two cards you swipe between, so the screen fits a phone. It slides to the next
+// card by itself until the user swipes or taps a dot.
+const WAYS = [
+  { title: 'When a client pays through your link', alert: LINK_ALERT, note: "Nothing to do: it's already invested." },
+  { title: 'Paid any other way? Invest in 2 taps', alert: TAP_ALERT, note: 'Tap Invest, then approve in your wallet.' },
 ]
+
+function WaysCarousel() {
+  const c = useColors()
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null)
+  const [width, setWidth] = useState(0)
+  const [page, setPage] = useState(0)
+  const [touched, setTouched] = useState(false)
+
+  function go(i: number) {
+    setPage(i)
+    ref.current?.scrollTo({ x: i * width, animated: true })
+  }
+
+  useEffect(() => {
+    if (touched || !width) return
+    const id = setTimeout(() => go((page + 1) % WAYS.length), 4500)
+    return () => clearTimeout(id)
+  })
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
+      <ScrollView
+        horizontal
+        onMomentumScrollEnd={(e) => width && setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        onScrollBeginDrag={() => setTouched(true)}
+        pagingEnabled
+        ref={ref}
+        showsHorizontalScrollIndicator={false}
+      >
+        {WAYS.map((w) => (
+          <View key={w.title} style={{ gap: 8, paddingVertical: 4, width }}>
+            <T align="center" size={14} weight="semibold">
+              {w.title}
+            </T>
+            <View style={{ paddingHorizontal: 4 }}>
+              <NotificationPreview alert={w.alert} />
+            </View>
+            <T align="center" muted size={13}>
+              {w.note}
+            </T>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+        {WAYS.map((w, i) => (
+          <Pressable
+            accessibilityLabel={w.title}
+            accessibilityRole="button"
+            hitSlop={10}
+            key={w.title}
+            onPress={() => {
+              setTouched(true)
+              go(i)
+            }}
+          >
+            <View style={{ backgroundColor: i === page ? c.primary : c.border, borderRadius: 999, height: 8, width: i === page ? 22 : 8 }} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  )
+}
 
 export function Welcome() {
   const c = useColors()
@@ -95,40 +157,16 @@ export function Welcome() {
       <View style={{ alignItems: 'center' }}>
         <Wordmark size={30} />
       </View>
-      <Dayo cycle={SHOWCASE} haptics={false} size={150} />
-      <View style={{ gap: 12 }}>
-        <H1 align="center" style={{ fontSize: 34, lineHeight: 40 }}>
+      <Dayo cycle={SHOWCASE} haptics={false} size={120} />
+      <View style={{ gap: 10 }}>
+        <H1 align="center" style={{ fontSize: 32, lineHeight: 38 }}>
           {'Get paid.\nAlready invested.'}
         </H1>
-        <T align="center" muted size={16}>
+        <T align="center" muted size={15}>
           Every payment you receive invests a slice in US stocks, only if CoinGecko says the price is fair.
         </T>
       </View>
-      <View style={{ gap: 8 }}>
-        <T align="center" size={14} weight="semibold">
-          When a client pays through your link:
-        </T>
-        <NotificationPreview />
-      </View>
-      <View style={{ gap: 8 }}>
-        <T align="center" size={14} weight="semibold">
-          Paid without your link? Invest in 2 taps from your notification:
-        </T>
-        <NotificationPreview alert={TAP_ALERT} />
-        <T align="center" muted size={13}>
-          Tap Invest, then approve in your wallet.
-        </T>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {FEATURES.map((f) => (
-          <View key={f.icon} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 16, flex: 1, gap: 6, paddingVertical: 14 }}>
-            <Ionicons color={c.greenText} name={f.icon} size={22} />
-            <T align="center" size={13} style={{ fontFamily: F.semibold }}>
-              {f.label}
-            </T>
-          </View>
-        ))}
-      </View>
+      <WaysCarousel />
     </Screen>
   )
 }
