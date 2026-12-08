@@ -15,6 +15,8 @@ export interface PaydaySettings {
   theme: 'light' | 'dark'
   /** v2: invest the saved share automatically when a client pays through my Payday link. */
   autoInvest: boolean
+  /** Dayo's sounds for payments, investments and the price guard. */
+  sounds: boolean
   /** Last connected wallet; lets launch wait for it to be restored. Cleared on disconnect. */
   lastOwner: string | null
 }
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: PaydaySettings = {
   stockId: 'sp500-xstock',
   theme: 'light',
   autoInvest: false,
+  sounds: true,
   lastOwner: null,
 }
 

@@ -30,6 +30,9 @@ import Animated, {
 
 import { hapticFor, type DayoMood } from '@/core/dayo-mood'
 
+import { useSettings } from '../settings'
+import { playMoodSound } from './sounds'
+
 export { moodForEvent, moodForLinkPayment, moodForVerdict, type DayoMood } from '@/core/dayo-mood'
 
 const POSES: Record<DayoMood, number> = {
@@ -78,6 +81,7 @@ type Props = {
 
 export function Dayo({ mood = 'calm', size = 160, haptics = true, cycle, tappable = true }: Props) {
   const reduce = useReducedMotion()
+  const { sounds } = useSettings()
   const [tapped, setTapped] = useState<DayoMood | null>(null)
   const [step, setStep] = useState(0)
   const shown: DayoMood = tapped ?? (cycle?.length ? cycle[step % cycle.length] : mood)
@@ -111,6 +115,8 @@ export function Dayo({ mood = 'calm', size = 160, haptics = true, cycle, tappabl
     sy.value = 1
     rot.value = 0
     if (haptics && !cycle) buzz(shown)
+    // Sounds only for real money moments: never on the welcome showcase or when Dayo is tapped.
+    if (haptics && !cycle && !tapped) playMoodSound(shown, sounds !== false)
     if (reduce) return
     const jump = size * 0.16
     const lift = size * 0.035
@@ -245,7 +251,7 @@ export function Dayo({ mood = 'calm', size = 160, haptics = true, cycle, tappabl
         float(0.7, 3.5)
         break
     }
-  }, [shown, reduce, size, haptics, cycle, y, hy, x, sx, sy, rot])
+  }, [shown, reduce, size, haptics, cycle, tapped, sounds, y, hy, x, sx, sy, rot])
 
   const style = useAnimatedStyle(() => ({
     transform: [

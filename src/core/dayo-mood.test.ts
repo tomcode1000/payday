@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DAYO_MOODS, hapticFor, moodForEvent, moodForLinkPayment, moodForVerdict } from './dayo-mood'
+import { DAYO_MOODS, hapticFor, moodForEvent, moodForLinkPayment, moodForVerdict, soundFor } from './dayo-mood'
 
 describe('Dayo moods', () => {
   it('jumps for a payment and is proud for an investment', () => {
@@ -28,6 +28,16 @@ describe('Dayo moods', () => {
     expect(hapticFor('signing')).toBe('light')
     expect(hapticFor('calm')).toBeNull()
     expect(hapticFor('skipped')).toBeNull()
+  })
+  it('plays a sound only for money moments', () => {
+    expect(soundFor('paid')).toBe('paid')
+    expect(soundFor('invested')).toBe('invested')
+    expect(soundFor('guard')).toBe('guard')
+    for (const m of ['calm', 'signing', 'skipped'] as const) expect(soundFor(m)).toBeNull()
+  })
+  it('has a sound file for every money moment', async () => {
+    const { existsSync } = await import('node:fs')
+    for (const s of ['paid', 'invested', 'guard']) expect(existsSync(`assets/sounds/${s}.wav`), s).toBe(true)
   })
   it('has a pose image for every mood', async () => {
     const { existsSync } = await import('node:fs')

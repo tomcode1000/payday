@@ -19,6 +19,11 @@ export function moodForLinkPayment(decision: string): DayoMood {
   return decision === 'invest' ? 'invested' : 'guard'
 }
 
+/** Which sound, if any, a mood plays: only the money moments. Calm, waiting and skipped stay quiet. */
+export function soundFor(mood: DayoMood): 'paid' | 'invested' | 'guard' | null {
+  return mood === 'paid' || mood === 'invested' || mood === 'guard' ? mood : null
+}
+
 /** Which haptic, if any, a mood plays. */
 export function hapticFor(mood: DayoMood): 'success' | 'warning' | 'light' | null {
   return mood === 'paid' || mood === 'invested' ? 'success' : mood === 'guard' ? 'warning' : mood === 'signing' ? 'light' : null

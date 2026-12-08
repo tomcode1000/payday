@@ -153,6 +153,17 @@ export function Settings() {
         />
       </Section>
 
+      <Section icon="volume-medium" note="Dayo's sounds when you get paid, when money is invested, and when the price guard steps in." title="Sounds">
+        <Segmented
+          onChange={(k) => updateSettings({ sounds: k === 'on' })}
+          options={[
+            { key: 'on', label: 'On' },
+            { key: 'off', label: 'Off' },
+          ]}
+          value={s.sounds === false ? 'off' : 'on'}
+        />
+      </Section>
+
       <Section icon="color-palette" note="Light or dark." title="Theme">
         <Segmented
           onChange={(k) => updateSettings({ theme: k })}

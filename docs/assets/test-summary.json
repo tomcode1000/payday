@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T20:03:14.462Z",
-  "tests": 456,
-  "passed": 456,
+  "generatedAt": "2026-12-08T20:07:30.421Z",
+  "tests": 458,
+  "passed": 458,
   "failed": 0,
   "files": 25,
-  "badge": "456 passing",
+  "badge": "458 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -83,8 +83,8 @@
     },
     {
       "file": "src/core/dayo-mood.test.ts",
-      "tests": 6,
-      "passed": 6
+      "tests": 8,
+      "passed": 8
     },
     {
       "file": "src/core/fair-price.test.ts",
