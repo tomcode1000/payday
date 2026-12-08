@@ -108,11 +108,11 @@ export function Welcome() {
       </View>
       <View style={{ gap: 8 }}>
         <T align="center" size={14} weight="semibold">
-          Paid straight to your wallet, without your link:
+          Paid without your link? Invest in 2 taps from your notification:
         </T>
         <NotificationPreview alert={TAP_ALERT} />
         <T align="center" muted size={13}>
-          Tap Invest, then approve in your wallet. Two taps.
+          Tap Invest, then approve in your wallet.
         </T>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
