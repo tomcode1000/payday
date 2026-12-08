@@ -85,8 +85,8 @@ export function Welcome() {
         <Wordmark size={30} />
       </View>
       <View style={{ gap: 12 }}>
-        <H1 align="center" style={{ fontSize: 40, lineHeight: 46 }}>
-          {'Get paid.\nKeep some.'}
+        <H1 align="center" style={{ fontSize: 34, lineHeight: 40 }}>
+          {'Get paid.\nInvest in two taps.'}
         </H1>
         <T align="center" muted size={16}>
           When USDC lands in your wallet, save a slice into US stocks right from the notification. Payday checks the price first.
