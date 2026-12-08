@@ -1,6 +1,6 @@
 {
   "what": "Seeker identity lookup on Solana mainnet (read-only), with Solana Mobile packages @solana-mobile/skr-domain and @solana-mobile/skr-genesis-token",
-  "at": "2026-12-08T19:25:26.585Z",
+  "at": "2026-12-08T19:36:10.879Z",
   "rpc": "public mainnet RPC",
   "input": "alice",
   "resolvedFrom": "alice.skr",
@@ -9,7 +9,7 @@
     "name": "alice.skr",
     "genesis": true
   },
-  "tookMs": 1278,
+  "tookMs": 1215,
   "paymentPage": {
     "to": "alice.skr",
     "badge": "Verified Seeker owner",
