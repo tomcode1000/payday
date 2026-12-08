@@ -8,7 +8,7 @@ It is delivered in two stages, built in this order.
 Covers any payment, whoever sends it and however.
 
 1. USDC lands in the freelancer's wallet.
-2. Payday's server sees it and sends a push: "You got paid $500. Save 10% into the S&P 500?"
+2. Payday's server sees it and sends a push: "You got paid $500. Invest 10% in the S&P 500?"
 3. The freelancer taps Save. Payday runs the fair-price check (Jupiter quote against CoinGecko).
 4. They tap Buy and approve in their wallet.
 

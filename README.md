@@ -46,7 +46,7 @@ Every claim below links to evidence you can check yourself.
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in Judge mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
 | App screens: home, save (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
-| Push notifications ("already invested", or Save 10% / Save 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
+| Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
 | NFC tap-to-pay | 🚧 not built |
 
 ## The problem
@@ -72,7 +72,7 @@ Payday has one promise: **every payment saves a slice into US stocks, at a fair 
 ### Any other payment: two taps
 
 1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address.
-2. **Push.** *"You got paid $500 (₦725,250). Save 10% ($50) into stocks?"* with Save buttons on the notification.
+2. **Push.** *"You got paid $500 (₦725,250). Invest 10% ($50) in stocks?"* with Invest buttons on the notification.
 3. **Check, then sign.** Tap Save; Payday prices the buy with a real Jupiter quote against CoinGecko. Tap Buy and approve in your wallet through Mobile Wallet Adapter.
 
 ### The fair-price check (both ways)
@@ -105,7 +105,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
-- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Save buttons that open the save screen). NFC tap-to-pay is 🚧 not built.
+- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen). NFC tap-to-pay is 🚧 not built.
 
 ## How Solana is used
 
@@ -122,7 +122,7 @@ For judges who want to try everything with a test wallet and no money:
 1. The app starts in **Test mode** on Solana devnet (Settings → Network → Test mode). Every screen shows a "Test mode" label.
 2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
 3. **Pay with SOL instead of USDC:** tap **Simulate the client paying in SOL** to see the SOL amount at CoinGecko's live price. To see SOL actually move, share the payment page, pick **SOL**, and pay from a second devnet wallet (free devnet SOL at [faucet.solana.com](https://faucet.solana.com)).
-4. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10% ($50) into stocks? Payday checks the price first."*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
+4. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Invest 10% ($50) in stocks? Payday checks the price first."*, tap **Invest 10%**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
 
 Either way the price decision uses live CoinGecko and Jupiter mainnet data; only settlement uses test tokens.
 
