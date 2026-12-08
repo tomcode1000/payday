@@ -1,0 +1,17 @@
+{
+  "cluster": "devnet",
+  "treasury": "Eujqb7662RmZUfX8nqVd5cFXWNdJqEnPmsyowg9C9YiD",
+  "testUsdcMint": "5n2zQKNE2aPT7Z5TuhZeTXVcSL5zcRsnPmzUjkC9uw38",
+  "testStocks": {
+    "sp500-xstock": "GcM6DGWr3nVDHT4cVHdNCnPQcjQmSp2pGRRAAJ98xTTg",
+    "nasdaq-xstock": "C4DyG3PDwqiFQhA8aaAvZfcQMsxdXq9sqdxMyYLoF6Rd",
+    "nvidia-xstock": "9254hHuEPrSV1wa4sFekYhnT5UgkKNUNio1ryiXAZoqb",
+    "apple-xstock": "5erczN6oR9asnGRP3kqNd1feZtYByRWyBZyy7abs8CLo",
+    "tesla-xstock": "DbY54ttYoXswEWD3uwazSaMCjNyc4Wt1BX6oKHafJh7G",
+    "microsoft-xstock": "8aEuT7Cnc9W4b92w8zJ5cipARUWesVj8XtoKTA3AKqLw",
+    "gold-xstock": "AxdaBGXmhWN5bXHbQrUzHkxcQvxBKPCqa24Cx21FncXC",
+    "broadcom-xstock": "4YBf8qovTstGwu7MYP7EhCKGVhHhVtrXJNBccNTorZgp",
+    "sandisk-corporation-xstock": "4nBtQwjRf82h4z6kQ8hmQ7AHodFE6HTcEiJZBeY6XT42"
+  },
+  "updatedAt": "2026-12-06T15:00:12.304Z"
+}
