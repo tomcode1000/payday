@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T15:43:19.237Z",
-  "tests": 395,
-  "passed": 395,
+  "generatedAt": "2026-12-08T17:17:37.051Z",
+  "tests": 401,
+  "passed": 401,
   "failed": 0,
-  "files": 20,
-  "badge": "395 passing",
+  "files": 21,
+  "badge": "401 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -65,6 +65,11 @@
       "file": "src/core/autopay.test.ts",
       "tests": 15,
       "passed": 15
+    },
+    {
+      "file": "src/core/dayo-mood.test.ts",
+      "tests": 6,
+      "passed": 6
     },
     {
       "file": "src/core/fair-price.test.ts",

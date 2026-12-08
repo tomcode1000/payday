@@ -14,6 +14,7 @@ import { getPushToken, showPaymentAlert } from '../notifications'
 import { useSettings } from '../settings'
 import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
+import { Dayo, moodForEvent, type DayoMood } from '../ui/dayo'
 import { AlertsCard } from './alerts-card'
 import { OfflineState } from './states'
 import { Welcome } from './welcome'
@@ -92,16 +93,24 @@ function Connected() {
   const newestEvent = events.data?.events[0]
   const newest = newestEvent?.atMs ?? 0
   const seen = useRef(0)
+  // Dayo reacts to the newest event (jumps for a payment, proud for an investment), then calms down.
+  const [mood, setMood] = useState<DayoMood>('calm')
   const symbol = stocks.data?.stocks.find((x) => x.id === s.stockId)?.symbol ?? 'SPYx'
   useEffect(() => {
     if (seen.current && newest > seen.current) {
       void qc.invalidateQueries({ predicate: (q) => ['holdings', 'ledger'].includes(String(q.queryKey[0])) })
+      setMood(moodForEvent(newestEvent?.kind))
       if (pushNote && newestEvent?.kind === 'payment' && newestEvent.amount) {
         void showPaymentAlert({ amount: newestEvent.amount, signature: newestEvent.signature, bps: s.percentBps, symbol }).catch(() => {})
       }
     }
     seen.current = newest
   }, [newest, newestEvent, pushNote, qc, s.percentBps, symbol])
+  useEffect(() => {
+    if (mood === 'calm') return
+    const t = setTimeout(() => setMood('calm'), 4000)
+    return () => clearTimeout(t)
+  }, [mood])
 
   if (health.isError) {
     return (
@@ -148,8 +157,8 @@ function Connected() {
         }
         style={{ alignItems: 'center', backgroundColor: c.primary, borderRadius: 22, flexDirection: 'row', gap: 14, padding: 18 }}
       >
-        <View style={{ alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, height: 48, justifyContent: 'center', width: 48 }}>
-          <Ionicons color={c.onPrimary} name={lastUnsaved ? 'cash' : 'qr-code'} size={24} />
+        <View style={{ alignItems: 'center', backgroundColor: '#F6FAF7', borderRadius: 20, height: 72, justifyContent: 'center', overflow: 'hidden', width: 72 }}>
+          <Dayo mood={mood === 'calm' && lastUnsaved ? 'paid' : mood} size={68} />
         </View>
         <View style={{ flex: 1 }}>
           {lastUnsaved ? (

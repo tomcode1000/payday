@@ -20,6 +20,7 @@ import { api, type LinkPreview } from '../api'
 import { API_URL, MAINNET_USDC } from '../config'
 import { updateSettings, useSettings } from '../settings'
 import { useJudgeConfig, useOwner, usePaydayMode } from '../use-payday'
+import { Dayo, moodForLinkPayment, type DayoMood } from '../ui/dayo'
 import { Btn, Card, F, H1, Logo, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
 import { Welcome } from './welcome'
 
@@ -65,6 +66,7 @@ export function GetPaid() {
   const [copied, setCopied] = useState(false)
   const [paying, setPaying] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const [reaction, setReaction] = useState<DayoMood | null>(null)
   const [what, setWhat] = useState('')
   const [sharing, setSharing] = useState(false)
 
@@ -109,6 +111,7 @@ export function GetPaid() {
   async function simulate(pay?: 'SOL') {
     setPaying(true)
     setNote(null)
+    setReaction(null)
     try {
       if (s.autoInvest) {
         const r = await api.judgeLinkPay(owner!, amt || '500', pay)
@@ -121,9 +124,11 @@ export function GetPaid() {
             ? `Paid through your link: ${usd(r.keep)} landed as USDC and ${usd(r.invest)} went into ${r.check?.stock.name ?? 'the stock'}.${via} Your notification arrives in a few seconds.`
             : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC.${via} Watch for the save prompt.`,
         )
+        setReaction(moodForLinkPayment(r.decision))
       } else {
         await api.judgePay(owner!, amt || '500')
         setNote('Payment sent. Your notification arrives in a few seconds.')
+        setReaction('paid')
       }
     } catch (e) {
       setNote(formatError(e))
@@ -239,6 +244,7 @@ export function GetPaid() {
       {mode === 'judge' && s.autoInvest ? (
         <Btn busy={paying} icon="swap-horizontal" kind="soft" label="Simulate the client paying in SOL" onPress={() => void simulate('SOL')} />
       ) : null}
+      {reaction ? <Dayo mood={reaction} size={120} /> : null}
       {note ? (
         <T align="center" size={13}>
           {note}

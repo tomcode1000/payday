@@ -4,13 +4,14 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { ActivityIndicator, View } from 'react-native'
 
+import { Dayo, type DayoMood } from '../ui/dayo'
 import { Btn, Card, H1, IconBubble, StatusMark, T, useColors } from '../ui/kit'
 
-export function LoadingState({ title, note }: { title: string; note: string }) {
+export function LoadingState({ title, note, mood }: { title: string; note: string; mood?: DayoMood }) {
   const c = useColors()
   return (
     <View style={{ alignItems: 'center', gap: 16, paddingVertical: 40 }}>
-      <ActivityIndicator color={c.primary} size="large" />
+      {mood ? <Dayo haptics={false} mood={mood} size={140} /> : <ActivityIndicator color={c.primary} size="large" />}
       <H1 align="center" style={{ fontSize: 24 }}>
         {title}
       </H1>

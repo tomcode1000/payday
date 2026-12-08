@@ -7,6 +7,7 @@ import { View } from 'react-native'
 
 import { formatError } from '@/features/wallet/util/format-error'
 
+import { Dayo } from '../ui/dayo'
 import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
 
 export function NotificationPreview() {
@@ -84,6 +85,7 @@ export function Welcome() {
       <View style={{ alignItems: 'center' }}>
         <Wordmark size={30} />
       </View>
+      <Dayo haptics={false} mood="calm" size={150} />
       <View style={{ gap: 12 }}>
         <H1 align="center" style={{ fontSize: 34, lineHeight: 40 }}>
           {'Get paid.\nAlready invested.'}

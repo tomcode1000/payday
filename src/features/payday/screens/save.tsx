@@ -17,7 +17,8 @@ import { explorerTx, type Mode } from '../config'
 import { useSettings } from '../settings'
 import { signAndSubmit } from '../sign-and-submit'
 import { useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
-import { Btn, Card, Compare, F, H1, IconBubble, Pill, Row, Screen, StatusMark, T, useColors } from '../ui/kit'
+import { Btn, Card, Compare, F, H1, IconBubble, Pill, Row, Screen, T, useColors } from '../ui/kit'
+import { Dayo, moodForVerdict } from '../ui/dayo'
 import { InfoNote, LoadingState } from './states'
 
 function isAmount(v: string) {
@@ -90,14 +91,14 @@ export function Save() {
   if (check.isLoading || (!check.data && !check.error)) {
     return (
       <Screen back title="Save">
-        <LoadingState note="Comparing the Jupiter price with CoinGecko's market price. This takes a few seconds." title="Checking the price…" />
+        <LoadingState mood="signing" note="Comparing the Jupiter price with CoinGecko's market price. This takes a few seconds." title="Checking the price…" />
       </Screen>
     )
   }
   if (check.error || !check.data) {
     return (
       <Screen back footer={<Btn icon="refresh" label="Try again" onPress={() => void check.refetch()} />} title="Save">
-        <StatusMark kind="stop" />
+        <Dayo mood="guard" />
         <H1 align="center">Couldn't check the price</H1>
         <T align="center" muted>
           {formatError(check.error)}
@@ -186,7 +187,7 @@ function Verdict({ c, usdc, busy, error, onBuy, onChange }: { c: CheckResult; us
       }
       title="Save"
     >
-      <StatusMark kind={copy.mark} />
+      <Dayo mood={moodForVerdict(v)} />
       <H1 align="center">{copy.title}</H1>
       <T align="center" muted>
         {copy.sub}
@@ -212,7 +213,7 @@ function Verdict({ c, usdc, busy, error, onBuy, onChange }: { c: CheckResult; us
 function WaitingForWallet() {
   return (
     <Screen center scroll={false} title="Save">
-      <StatusMark kind="wait" />
+      <Dayo mood="signing" />
       <H1 align="center">Waiting for your wallet…</H1>
       <T align="center" muted>
         Approve the purchase in your wallet app. Payday never sees your keys.
@@ -234,7 +235,7 @@ function Saved({ check, signature, mode, usdc, image }: { check: CheckResult; si
         </>
       }
     >
-      <StatusMark kind="ok" />
+      <Dayo mood="invested" />
       <H1 align="center">Saved.</H1>
       <T align="center" muted>{`You bought ${check.stock.symbol} at a fair price.`}</T>
       <Card>
