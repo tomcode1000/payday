@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06T18:01:48.958Z",
-  "tests": 250,
-  "passed": 250,
+  "generatedAt": "2026-12-08T14:02:21.362Z",
+  "tests": 308,
+  "passed": 308,
   "failed": 0,
-  "files": 15,
-  "badge": "250 passing",
+  "files": 17,
+  "badge": "308 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,13 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 32,
-      "passed": 32
+      "tests": 42,
+      "passed": 42
+    },
+    {
+      "file": "server/src/autopay.test.ts",
+      "tests": 21,
+      "passed": 21
     },
     {
       "file": "server/src/check.test.ts",
@@ -38,13 +43,18 @@
     },
     {
       "file": "server/src/watcher.test.ts",
-      "tests": 16,
-      "passed": 16
+      "tests": 24,
+      "passed": 24
     },
     {
       "file": "src/core/app-logic.test.ts",
       "tests": 16,
       "passed": 16
+    },
+    {
+      "file": "src/core/autopay.test.ts",
+      "tests": 15,
+      "passed": 15
     },
     {
       "file": "src/core/fair-price.test.ts",
@@ -68,8 +78,8 @@
     },
     {
       "file": "src/core/payment-detect.test.ts",
-      "tests": 13,
-      "passed": 13
+      "tests": 17,
+      "passed": 17
     },
     {
       "file": "src/core/solana-pay.test.ts",

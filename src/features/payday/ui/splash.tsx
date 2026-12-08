@@ -47,7 +47,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
       </Animated.View>
       <Animated.View style={{ alignItems: 'center', marginTop: 18, opacity: word }}>
         <Text style={{ color: '#FFFFFF', fontFamily: F.bold, fontSize: 34 }}>Payday</Text>
-        <Text style={{ color: '#BDEBD3', fontFamily: F.medium, fontSize: 16, marginTop: 4 }}>Get paid. Invest in two taps.</Text>
+        <Text style={{ color: '#BDEBD3', fontFamily: F.medium, fontSize: 16, marginTop: 4 }}>Get paid. Already invested.</Text>
       </Animated.View>
     </Animated.View>
   )

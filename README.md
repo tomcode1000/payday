@@ -1,6 +1,6 @@
 # Payday
 
-**When USDC lands in your Solana wallet, Payday asks: "You got paid $500. Put 10% into the S&P 500?" Tap Save on the notification, and it checks the price against CoinGecko before you sign.**
+**Get paid. Already invested.** A freelancer shares a Payday link. When the client pays, one Solana transaction sends 90% to the freelancer as USDC and 10% into a US stock token such as the S&P 500, straight to their wallet, but only if CoinGecko says the price is fair at that second. The freelancer taps nothing. Paid some other way? A notification offers the same in two taps.
 
 A native Android app for Solana Seeker (and any Android phone), built for [Long Tail: a CoinGecko API Hackathon on Solana](https://superteam.fun/earn/hackathon/long-tail), Seeker Mobile Apps track.
 
@@ -20,11 +20,14 @@ Every claim below links to evidence you can check yourself.
 
 | Claim | Evidence |
 |---|---|
+| One client payment arrives already invested, and it works on mainnet | A $100 link payment to a brand-new address, **simulated on Solana mainnet** (nothing signed or sent): the freelancer ends with **$90 USDC + 0.0137 SPYx**, above Jupiter's quoted minimum. [Saved run](docs/runs/2026-12-08-autopay-mainnet-simulation.json) · [code](server/src/autopay.ts) |
+| It runs end to end today (judge mode) | A real devnet link payment: 450 test USDC + 0.069 test SPYx landed, the memo `payday:auto:v1:<terms hash>` read back from the chain, and the watcher logged it as invested. [Explorer](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet) · [saved run](docs/runs/2026-12-08-autopay-devnet-link-payment.json) |
+| Money is only invested when the price is fair | The server re-runs the CoinGecko check when the client opens the link; anything but a clean "buy" lands the whole payment as USDC. "Invested" is only claimed if the kept USDC and at least the quoted stock actually landed. [Tests](server/src/autopay.test.ts) · [watcher tests](server/src/watcher.test.ts) |
 | Payday catches overpriced buys that other wallets would sign | Live run on 6 Dec 2026 over the 25 biggest tokenized stocks: **7 would have overcharged a $50 buyer**. STRCX was 12.4% over CoinGecko's price; **SNDKX routed through a pool at $842 a token when the real price was about $100 (8×)**; TQQQX was 2.1×. [Saved run](docs/runs/2026-12-06-live-fair-price-sweep.json) · [write-up](docs/eval.md#1-live-check-quotes-compared-with-coingeckos-price-at-the-same-moment) |
 | Every rule is measured, including one we dropped | 90 days of CoinGecko hourly data over 16,202 closed-market hours showed "wait for Monday" **loses 1.9% on average**, so we removed it. [Eval](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen) · [raw CoinGecko data](eval/data/) · [results JSON](docs/assets/eval-results.json) |
 | Every rule, money path and failure path is tested | [Test guide](docs/testing.md) · [test count](docs/assets/test-summary.json) · [CI runs](https://github.com/tomcode1000/payday/actions) |
 | CoinGecko data is at the core, not decoration | [How the CoinGecko API is used](#how-the-coingecko-api-is-used) · [client](server/src/coingecko.ts) |
-| The terms you approve are recorded on Solana | Each Judge-mode buy writes `payday:v1:<sha256 of the terms>` in a Memo instruction ([code](server/src/judge.ts)). Explorer links will be added from the first recorded runs. |
+| The price check behind every investment is recorded on Solana | Link payments write `payday:auto:v1:<sha256 of the checked terms>` in a Memo ([example](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet)); notification buys write `payday:v1:<hash>` ([code](server/src/judge.ts)). |
 | The API key never ships in the APK | Every CoinGecko call goes through [our server](server/src/coingecko.ts); the app only talks to it. [`.env.example`](server/.env.example) has no real keys. |
 | Judges can run the full flow without real money | [Judge mode](#judge-mode-devnet): a real devnet flow with test tokens; the server pays the fees. |
 
@@ -34,12 +37,13 @@ Every claim below links to evidence you can check yourself.
 |---|---|
 | CoinGecko prices, tokenized-stock list, local currency, history | **Live** (CoinGecko API) |
 | Fair-price check against real Jupiter quotes | **Live** (Solana mainnet quotes) |
-| Mainnet buys of real tokenized stocks (xStocks) | **Live**: real money, signed in your own wallet |
+| Link payments that invest on the way in (Solana Pay transaction requests) | **Devnet: live** in judge mode. **Mainnet: built and simulated** against live mainnet state; not yet run with real money |
+| Mainnet buys from the notification (xStocks via Jupiter) | **Live**: real money, signed in your own wallet |
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
-| "A client paid you" in Judge mode | **Simulated** by a demo client wallet that sends devnet test USDC |
+| "A client paid you" in Judge mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
 | App screens: home, save (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
-| Push with Save 10% / Save 20% / Not now buttons | Built; Android delivery needs Firebase (FCM) credentials, being set up |
-| NFC tap-to-pay, home-screen widget | 🚧 not built yet |
+| Push notifications ("already invested", or Save 10% / Save 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
+| NFC tap-to-pay | 🚧 not built |
 
 ## The problem
 
@@ -49,15 +53,31 @@ Buying them is also easy to get wrong. These tokens trade around the clock in po
 
 ## How it works
 
-1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address. A payment can also be collected in person, with a QR code or an NFC tap (Solana Pay).
-2. **Push.** Seconds later: *"You got paid $500 (₦725,250). Save 10% ($50) into stocks?"* with Save buttons on the notification.
-3. **Check.** Payday prices the buy with a real Jupiter quote and compares it with CoinGecko's price at the same moment:
-   - within 1% of CoinGecko: **buy**;
-   - more than 1% over: **wait** ("you'd pay 12.4% above the market");
-   - 25%+ off any real price, CoinGecko data over 10 minutes old, or price impact over 2%: **blocked**;
-   - market shut: the move since the last close is **explained, never held against you** ([why](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen)).
-4. **Sign.** Your wallet (Phantom, Solflare, Seed Vault) signs through Mobile Wallet Adapter. Payday never holds keys or money.
-5. **Watch it grow.** A home-screen widget shows your stocks in your own currency.
+Payday has one promise: **every payment saves a slice into US stocks, at a fair price.** It keeps it in two ways ([the plan](docs/plan.md)).
+
+### Through your Payday link: zero taps
+
+1. **Share the link.** Get paid → turn on *Invest on the way in* → enter the amount. Payday makes a Solana Pay link and QR code.
+2. **The client pays once.** Their wallet (Phantom, Solflare, any Solana Pay wallet) asks Payday's server for the transaction. At that moment the server runs the fair-price check on the 10%:
+   - **fair:** one transaction pays 90% to you as USDC and swaps 10% through Jupiter into the stock, delivered to your wallet (the stock's Token-2022 account is created in the same transaction);
+   - **not fair** (premium, thin pool, stale data, check down): the whole payment lands as USDC.
+   The client's wallet shows exactly that before they sign: *"Pay $500 to 9X1m…: $450 in USDC and $50 into SP500 xStock for them, at a price checked against CoinGecko."*
+3. **You get the news.** *"You got paid $500. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do."* You sign nothing; Payday never holds the money.
+
+### Any other payment: two taps
+
+1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address.
+2. **Push.** *"You got paid $500 (₦725,250). Save 10% ($50) into stocks?"* with Save buttons on the notification.
+3. **Check, then sign.** Tap Save; Payday prices the buy with a real Jupiter quote against CoinGecko. Tap Buy and approve in your wallet through Mobile Wallet Adapter.
+
+### The fair-price check (both ways)
+
+- within 1% of CoinGecko's price: **buy**;
+- more than 1% over: **wait** ("you'd pay 12.4% above the market");
+- 25%+ off any real price, CoinGecko data over 10 minutes old, or price impact over 2%: **blocked**;
+- market shut: the move since the last close is **explained, never held against you** ([why](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen)).
+
+The **Skipped ledger** shows every payment, saved or not, and what the skipped money would be worth today at CoinGecko's price.
 
 ## How the CoinGecko API is used
 
@@ -80,22 +100,24 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
 - **Seeker Genesis Token** check ("Seeker verified" badge) and `.skr` domain display, from the template's Solana Mobile packages.
-- Phone-only features: push notifications with Save buttons that open the save screen, and a Solana Pay QR code to get paid. NFC tap-to-pay and a home-screen widget are 🚧 not built yet.
+- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Save buttons that open the save screen). NFC tap-to-pay is 🚧 not built.
 
 ## How Solana is used
 
 - **Payments in:** the server subscribes to the wallet's USDC account on Solana and reads each transaction's balance changes ([`payment-detect.ts`](src/core/payment-detect.ts)).
-- **Buys:** Jupiter quotes and swap transactions into xStocks on mainnet, signed by the user's wallet.
-- **Proof:** Judge-mode buys carry a Memo with the hash of the agreed terms.
+- **Auto-invest links:** Solana Pay **transaction requests** (`GET`/`POST /pay`). The server composes one v0 transaction: the USDC transfer to the freelancer (carrying a Solana Pay reference key), Jupiter `swap-instructions` with the freelancer's Token-2022 account as destination, and a Memo. The client is the only signer. ([`autopay.ts`](server/src/autopay.ts))
+- **Buys from the notification:** Jupiter quotes and swap transactions into xStocks on mainnet, signed by the user's wallet.
+- **Proof:** every investment carries a Memo with the hash of the checked terms; the watcher matches link payments by their reference key and checks the balances that actually landed.
 
 ## Judge mode (devnet)
 
 For judges who want to try everything with a test wallet and no money:
 
 1. The app starts in **Judge mode** (Settings → Network → Devnet). The home screen shows a "Judge mode · devnet" label.
-2. Tap **Simulate a client payment**: the server's devnet treasury sends you 500 test USDC.
-3. The push arrives: *"You got paid $500. Save 10%?"*
-4. Tap **Save**: Payday runs the real fair-price check on live mainnet data, then your wallet signs a devnet buy that swaps test USDC for test stock tokens at CoinGecko's live price. The server pays the fee, so you need no devnet SOL.
+2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
+3. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10%?"*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
+
+Either way the price decision uses live CoinGecko and Jupiter mainnet data; only settlement uses test tokens.
 
 ## Run it
 
@@ -124,6 +146,7 @@ npm test                     # full suite (see docs/testing.md)
 npx tsc --noEmit             # typecheck
 cd server && npm run eval    # re-run the evals from saved CoinGecko data
 cd server && npm run sweep   # live price check of the top stocks right now
+cd server && npm run simulate:link 100   # mainnet simulation of a $100 link payment (moves no money)
 ```
 
 ## Project layout
@@ -143,6 +166,8 @@ docs/            eval write-up, testing guide, saved live runs, test summary
 - Tokenized stocks (xStocks) are not offered to US persons. Payday does not change that.
 - Payday is not investment advice and promises no returns. The [habit backtest](docs/eval.md#3-the-habit-for-scale-not-a-promise) gained only 0.7% over a flat year.
 - CoinGecko prices a stock token across all the venues it trades on, not the share on the US exchange.
+- A transaction request cannot ask the payer for an amount, so an auto-invest link carries one. On mainnet the client pays the network fee and, the first time only, about 0.002 SOL of rent for the freelancer's stock account.
+- Auto-invest links buy the heaviest stock in the freelancer's basket.
 
 ## License
 

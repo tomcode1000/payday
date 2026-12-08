@@ -22,11 +22,11 @@ export function NotificationPreview() {
       <View>
         <T weight="bold">You got paid $500.</T>
         <T muted size={14}>
-          Save 10% into the S&P 500?
+          $50 went into the S&P 500 on the way in, at a fair price.
         </T>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {['Save 10%', 'Save 20%', 'Not now'].map((l) => (
+        {['Nothing to do'].map((l) => (
           <View key={l} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 999, flex: 1, paddingVertical: 8 }}>
             <T size={13} weight="semibold">
               {l}
@@ -39,7 +39,7 @@ export function NotificationPreview() {
 }
 
 const FEATURES = [
-  { icon: 'notifications' as const, label: 'Save from\nalerts' },
+  { icon: 'flash' as const, label: 'Invested on\nthe way in' },
   { icon: 'shield-checkmark' as const, label: 'Fair price\ncheck' },
   { icon: 'key' as const, label: 'Your keys,\nyour money' },
 ]
@@ -86,15 +86,15 @@ export function Welcome() {
       </View>
       <View style={{ gap: 12 }}>
         <H1 align="center" style={{ fontSize: 34, lineHeight: 40 }}>
-          {'Get paid.\nInvest in two taps.'}
+          {'Get paid.\nAlready invested.'}
         </H1>
         <T align="center" muted size={16}>
-          When USDC lands in your wallet, save a slice into US stocks right from the notification. Payday checks the price first.
+          Share your Payday link. When a client pays, a slice goes into US stocks as the money arrives, only if CoinGecko says the price is fair.
         </T>
       </View>
       <View style={{ gap: 8 }}>
         <T align="center" size={14} weight="semibold">
-          The moment you get paid, Payday asks:
+          When a client pays through your link:
         </T>
         <NotificationPreview />
       </View>
