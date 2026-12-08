@@ -16,12 +16,35 @@ import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, u
 import { SeekerTag } from '../ui/seeker-tag'
 import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
 import { Dayo, moodForEvent, type DayoMood } from '../ui/dayo'
+import { restoreSession, useSession } from '../session'
 import { AlertsCard } from './alerts-card'
 import { OfflineState } from './states'
 import { Welcome } from './welcome'
 
 export function Home() {
-  return useOwner() ? <Connected /> : <Welcome />
+  const owner = useOwner()
+  useEffect(() => {
+    restoreSession(owner)
+  }, [owner])
+  return owner ? <Connected /> : <Welcome />
+}
+
+/** Shown until this wallet has signed in on this phone (one free signature, not a transaction). */
+function SignInCard({ owner }: { owner: string }) {
+  const session = useSession(owner)
+  if (session.signedIn) return null
+  return (
+    <Card tone="amber">
+      <T weight="bold">Confirm it&apos;s your wallet</T>
+      <T muted size={13}>
+        One free signature, not a transaction. It makes sure only you can change your settings and payment pages.
+      </T>
+      <Btn busy={session.busy} icon="key" label="Sign in with wallet" onPress={() => void session.signIn()} />
+      {session.error ? (
+        <T size={13}>{session.error}</T>
+      ) : null}
+    </Card>
+  )
 }
 
 function useRegistration() {
@@ -29,8 +52,9 @@ function useRegistration() {
   const { apiCluster } = usePaydayMode()
   const s = useSettings()
   const [note, setNote] = useState<string | null>(null)
+  const { signedIn } = useSession(owner)
   useEffect(() => {
-    if (!owner) return
+    if (!owner || !signedIn) return
     let stale = false
     void (async () => {
       const { token, reason } = await getPushToken()
@@ -44,7 +68,7 @@ function useRegistration() {
     return () => {
       stale = true
     }
-  }, [owner, apiCluster, s.percentBps, s.currency, s.stockId, s.autoInvest])
+  }, [owner, signedIn, apiCluster, s.percentBps, s.currency, s.stockId, s.autoInvest])
   return note
 }
 
@@ -145,6 +169,7 @@ function Connected() {
   return (
     <Screen right={mode === 'judge' ? <TestModePill /> : undefined}>
       <SeekerTag id={seeker.data} owner={owner} />
+      <SignInCard owner={owner} />
       <View style={{ gap: 2 }}>
         <T muted>Your money</T>
         <T size={38} style={{ letterSpacing: -1, lineHeight: 46 }} weight="heavy">
@@ -178,7 +203,7 @@ function Connected() {
                 Ready for payday
               </T>
               <T color={c.onPrimary} size={13}>
-                Share your code. We'll ask when the money lands.
+                Share your code. We&apos;ll ask when the money lands.
               </T>
             </>
           )}

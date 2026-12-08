@@ -1,12 +1,15 @@
 import type { AddressInfo } from 'node:net'
 import { Keypair, Transaction } from '@solana/web3.js'
 import { afterEach, describe, expect, it } from 'vitest'
+import { randomBytes } from 'node:crypto'
 import { createApp, isPubkey, type AppDeps } from './app'
+import { makeAuth } from './auth'
+import { MinuteLimiter } from './rate-limit'
 import { CoinGecko } from './coingecko'
 import { DailyLimiter, type JudgeConfig } from './judge'
 import { Jupiter } from './jupiter'
 import { Store } from './store'
-import { BONK, cgRoutes, exactOutRoute, fakeFetch, jupRoutes, SPY, tokenPriceRoute, WSOL } from './test-helpers'
+import { BONK, cgRoutes, exactOutRoute, fakeFetch, jupRoutes, SPY, testWallet, tokenPriceRoute, WSOL } from './test-helpers'
 
 const NOW = Date.parse('2026-12-07T15:00:00Z')
 const OWNER = Keypair.generate()
@@ -45,8 +48,8 @@ async function start(over: Partial<AppDeps> = {}, opts: { out?: string; impact?:
   await new Promise<void>((r) => server.listen(0, r))
   close = () => server.close()
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  const call = async (method: string, path: string, body?: unknown) => {
-    const res = await fetch(base + path, { method, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) })
+  const call = async (method: string, path: string, body?: unknown, headers?: Record<string, string>) => {
+    const res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) })
     return { status: res.status, body: (await res.json()) as Record<string, any> }
   }
   return { call, sent, watched, d, base }
@@ -547,5 +550,100 @@ describe('pay with any token (routes)', () => {
     const created = (await s.call('POST', '/invoice', { owner, cluster: 'devnet', amount: '5', note: '' })).body
     s.d.store.markInvoicePaid(created.id, { signature: 'S', atMs: 1, invested: false, paidWith: 'SOL' })
     expect((await s.call('GET', `/invoice/status?id=${created.id}`)).body).toMatchObject({ paid: true, paidWith: 'SOL' })
+  })
+})
+
+describe('security: wallet sign-in, limits, page policy', () => {
+  const secured = () => start({ auth: makeAuth(randomBytes(32)), ipLimiter: new MinuteLimiter(1000) })
+  const reg = (o: string) => ({ owner: o, cluster: 'devnet', pushToken: null, percentBps: 1000, autoInvest: true })
+
+  async function signIn(s: Awaited<ReturnType<typeof start>>, w: ReturnType<typeof testWallet>) {
+    const n = await s.call('POST', '/auth/nonce', { owner: w.owner })
+    expect(n.status).toBe(200)
+    const v = await s.call('POST', '/auth/verify', { owner: w.owner, signature: w.sign(n.body.message).toString('base64') })
+    expect(v.status).toBe(200)
+    return { authorization: `Bearer ${v.body.token}` }
+  }
+
+  it('nobody can change a wallet’s settings without signing in as that wallet', async () => {
+    const s = await secured()
+    const victim = testWallet()
+    const attacker = testWallet()
+    expect((await s.call('POST', '/register', reg(victim.owner))).status).toBe(401)
+    const attackerSession = await signIn(s, attacker)
+    expect((await s.call('POST', '/register', reg(victim.owner), attackerSession)).status).toBe(403)
+    expect(s.d.store.get(victim.owner, 'devnet')).toBeUndefined()
+    const mine = await signIn(s, victim)
+    expect((await s.call('POST', '/register', reg(victim.owner), mine)).status).toBe(200)
+  })
+
+  it('recording a buy, scanning, payment pages and test-mode payments also need the wallet’s session', async () => {
+    const s = await secured()
+    const w = testWallet()
+    const sig = '5'.repeat(88)
+    const writes: [string, Record<string, unknown>][] = [
+      ['/saved', { owner: w.owner, cluster: 'devnet', signature: sig, usdc: '10', stockId: SPY.id }],
+      ['/scan', { owner: w.owner, cluster: 'devnet' }],
+      ['/invoice', { owner: w.owner, cluster: 'devnet', amount: '25' }],
+      ['/judge/pay', { owner: w.owner }],
+      ['/judge/link-pay', { owner: w.owner }],
+      ['/judge/buy', { owner: w.owner, stockId: SPY.id, usdc: '10' }],
+    ]
+    for (const [path, body] of writes) expect((await s.call('POST', path, body)).status, path).toBe(401)
+    const session = await signIn(s, w)
+    expect((await s.call('POST', '/saved', writes[0][1], session)).status).toBe(200)
+    expect((await s.call('POST', '/invoice', writes[2][1], session)).status).toBe(200)
+  })
+
+  it('a forged or tampered session is refused', async () => {
+    const s = await secured()
+    const w = testWallet()
+    const { authorization } = await signIn(s, w)
+    const tampered = authorization.slice(0, -2) + (authorization.endsWith('A') ? 'BB' : 'AA')
+    expect((await s.call('POST', '/register', reg(w.owner), { authorization: tampered })).status).toBe(401)
+    expect((await s.call('POST', '/register', reg(w.owner), { authorization: 'Bearer v1.' + w.owner + '.9999999999999.forged' })).status).toBe(401)
+  })
+
+  it('rejects a malformed stock basket (ids end up in CoinGecko request paths)', async () => {
+    const s = await start()
+    for (const basket of [[{ stockId: '../../coins/list?x=', weightBps: 10_000 }], [null], 'x', [], Array.from({ length: 11 }, (_, i) => ({ stockId: `s${i}x`, weightBps: 1 }))]) {
+      expect((await s.call('POST', '/register', { owner, cluster: 'devnet', pushToken: null, basket })).status).toBe(400)
+    }
+  })
+
+  it('the client’s payment route stays open (their wallet calls it, it moves nothing by itself)', async () => {
+    const s = await secured()
+    expect((await s.call('GET', `/pay?to=${owner}&amount=5&cluster=devnet`)).status).toBe(200)
+  })
+
+  it('limits requests per client per minute', async () => {
+    const s = await start({ ipLimiter: new MinuteLimiter(2) })
+    expect((await s.call('GET', '/stocks')).status).toBe(200)
+    expect((await s.call('GET', '/stocks')).status).toBe(200)
+    expect((await s.call('GET', '/stocks')).status).toBe(429)
+    expect((await s.call('GET', '/health')).status).toBe(200) // health checks are never limited
+  })
+
+  it('caps test-mode payments across all wallets, so fresh wallets cannot drain the treasury', async () => {
+    const s = await start()
+    s.d.judge!.globalLimiter = new DailyLimiter(2, () => NOW)
+    const pay = (o: string) => s.call('POST', '/judge/pay', { owner: o, usdc: '1' })
+    expect((await pay(Keypair.generate().publicKey.toBase58())).status).toBe(200)
+    expect((await pay(Keypair.generate().publicKey.toBase58())).status).toBe(200)
+    expect((await pay(Keypair.generate().publicKey.toBase58())).status).toBe(429)
+  })
+
+  it('the payment page only runs its own script (Content-Security-Policy with a fresh nonce)', async () => {
+    const s = await start()
+    const made = (await s.call('POST', '/invoice', { owner, cluster: 'devnet', amount: '5' })).body
+    const res = await fetch(`${s.base}/i/${made.id}`, { headers: { 'x-forwarded-proto': 'https' } })
+    const csp = res.headers.get('content-security-policy')!
+    const nonce = /'nonce-([^']+)'/.exec(csp)![1]
+    expect(csp).toContain("default-src 'none'")
+    expect(csp).toContain("frame-ancestors 'none'")
+    const html = await res.text()
+    expect(html).toContain(`<script nonce="${nonce}">`)
+    const again = await fetch(`${s.base}/i/${made.id}`, { headers: { 'x-forwarded-proto': 'https' } })
+    expect(again.headers.get('content-security-policy')).not.toContain(nonce)
   })
 })

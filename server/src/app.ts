@@ -18,6 +18,9 @@ import { JupiterError, USDC_MINT } from './jupiter'
 import { isExpoPushToken } from './push'
 import type { Cluster, Registration, Store } from './store'
 import { payeeLabel } from '../../src/core/seeker'
+import { randomBytes } from 'node:crypto'
+import { AuthError, bearer, type Auth } from './auth'
+import { clientIp, type MinuteLimiter } from './rate-limit'
 import type { SeekerLookup } from './seeker'
 import type { Watcher } from './watcher'
 
@@ -29,6 +32,8 @@ export interface AppDeps extends CheckDeps {
     connection: Pick<Connection, 'getLatestBlockhash'>
     send: (tx: Transaction) => Promise<string>
     limiter?: DailyLimiter
+    /** Cap on test-mode actions across all wallets per day, so new wallets cannot drain the treasury. */
+    globalLimiter?: DailyLimiter
   }
   /** v2 auto-invest links on mainnet: blockhash, lookup tables, token programs. */
   mainnetTools?: MainnetTools
@@ -38,6 +43,14 @@ export interface AppDeps extends CheckDeps {
   publicUrl?: string
   /** The freelancer's .skr name and Seeker Genesis Token, read from mainnet. */
   seeker?: SeekerLookup
+  /** Wallet sign-in. When set, routes that change a wallet's data need that wallet's session. */
+  auth?: Auth
+  /** Requests per minute per client IP (everything but /health and the icon). */
+  ipLimiter?: MinuteLimiter
+  /** Behind our reverse proxy: take the client IP from the proxy's X-Forwarded-For entry. */
+  trustProxy?: boolean
+  /** Sign-in nonces per minute per wallet. */
+  nonceLimiter?: MinuteLimiter
 }
 
 class HttpError extends Error {
@@ -99,7 +112,8 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 
 // The app's browser preview runs on another origin. Nothing here uses cookies, so * is safe.
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
+// Sessions travel in the Authorization header (never cookies), so other sites cannot ride on them.
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS' }
 
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'content-type': 'application/json', ...CORS })
@@ -129,6 +143,23 @@ export function publicCheck(c: CheckResult) {
 export function createApp(d: AppDeps): Server {
   const routes: Record<string, (req: IncomingMessage, url: URL) => Promise<unknown>> = {
     'GET /health': async () => ({ ok: true, judgeMode: Boolean(d.judge) }),
+
+    // ---- wallet sign-in (free message signature, not a transaction) ----
+    'POST /auth/nonce': async (req) => {
+      if (!d.auth) throw new HttpError(404, 'Sign-in is not configured on this server.')
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      if (d.nonceLimiter && !d.nonceLimiter.take(body.owner)) throw new HttpError(429, 'Too many sign-in attempts. Wait a minute.')
+      return d.auth.nonce(body.owner)
+    },
+
+    'POST /auth/verify': async (req) => {
+      if (!d.auth) throw new HttpError(404, 'Sign-in is not configured on this server.')
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      if (typeof body.signature !== 'string' || body.signature.length > 4096) throw new HttpError(400, 'signature is required')
+      return d.auth.verify(body.owner, body.signature)
+    },
 
     // The freelancer's .skr name and Seeker Genesis Token, read from mainnet with the same rule the payment page uses.
     'GET /seeker': async (_req, url) => {
@@ -171,6 +202,7 @@ export function createApp(d: AppDeps): Server {
     'POST /register': async (req) => {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       const pushToken = body.pushToken == null ? null : String(body.pushToken)
       if (pushToken && !isExpoPushToken(pushToken)) throw new HttpError(400, 'Bad push token')
       const reg: Registration = {
@@ -180,7 +212,7 @@ export function createApp(d: AppDeps): Server {
         percentBps: Number(body.percentBps ?? 1000),
         minPayment: parseUsdcOrZero(body.minPayment),
         currency: String(body.currency ?? 'usd').toLowerCase(),
-        basket: Array.isArray(body.basket) ? (body.basket as Registration['basket']) : [{ stockId: 'sp500-xstock', weightBps: 10_000 }],
+        basket: parseBasket(body.basket),
         autoInvest: body.autoInvest === true,
         updatedAtMs: Date.now(),
       }
@@ -201,6 +233,7 @@ export function createApp(d: AppDeps): Server {
     'POST /saved': async (req) => {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       if (typeof body.signature !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(body.signature)) {
         throw new HttpError(400, 'Bad signature')
       }
@@ -251,6 +284,7 @@ export function createApp(d: AppDeps): Server {
     'POST /scan': async (req) => {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       return { found: await d.watcher.scan(body.owner, cluster(body.cluster)) }
     },
 
@@ -268,6 +302,7 @@ export function createApp(d: AppDeps): Server {
     'POST /invoice': async (req) => {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       const c = cluster(body.cluster)
       parseUsdc(body.amount)
       const amount = String(body.amount).trim()
@@ -344,6 +379,7 @@ export function createApp(d: AppDeps): Server {
       const j = requireJudge()
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       limit(j, body.owner)
       const total = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
       if (total > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
@@ -382,6 +418,7 @@ export function createApp(d: AppDeps): Server {
       const j = requireJudge()
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       limit(j, body.owner)
       const amount = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
       if (amount > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
@@ -394,6 +431,7 @@ export function createApp(d: AppDeps): Server {
       const j = requireJudge()
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
       limit(j, body.owner)
       const stockId = String(body.stockId ?? '')
       if (!j.cfg.testStocks[stockId]) throw new HttpError(400, `Judge mode supports: ${Object.keys(j.cfg.testStocks).join(', ')}`)
@@ -447,7 +485,7 @@ export function createApp(d: AppDeps): Server {
     return inv.id
   }
 
-  async function invoicePage(id: string, origin: string): Promise<string | null> {
+  async function invoicePage(id: string, origin: string, scriptNonce?: string): Promise<string | null> {
     const inv = INVOICE_ID.test(id) ? d.store.getInvoice(id) : undefined
     if (!inv) return null
     const reg = d.store.get(inv.owner, inv.cluster)
@@ -464,6 +502,7 @@ export function createApp(d: AppDeps): Server {
       investBps: reg?.autoInvest ? reg.percentBps : null,
       stockName,
       seeker: d.seeker ? await d.seeker(inv.owner) : undefined,
+      scriptNonce,
     })
   }
 
@@ -474,6 +513,15 @@ export function createApp(d: AppDeps): Server {
 
   function limit(j: NonNullable<AppDeps['judge']>, owner: string) {
     if (j.limiter && !j.limiter.take(owner)) throw new HttpError(429, 'Daily judge-mode limit reached for this wallet.')
+    if (j.globalLimiter && !j.globalLimiter.take('all')) throw new HttpError(429, 'Test mode is busy today. Try again tomorrow.')
+  }
+
+  /** The request must carry a session for `owner` (when sign-in is configured). */
+  function requireOwner(req: IncomingMessage, owner: string) {
+    if (!d.auth) return
+    const who = d.auth.ownerOf(bearer(req.headers.authorization))
+    if (!who) throw new HttpError(401, 'Sign in with your wallet first.')
+    if (who !== owner) throw new HttpError(403, 'This session belongs to a different wallet.')
   }
 
   return createServer(async (req, res) => {
@@ -482,15 +530,27 @@ export function createApp(d: AppDeps): Server {
       return res.end()
     }
     const url = new URL(req.url ?? '/', 'http://local')
+    if (d.ipLimiter && url.pathname !== '/health' && url.pathname !== '/icon.png' && !d.ipLimiter.take(clientIp(req, d.trustProxy === true))) {
+      return json(res, 429, { error: 'Too many requests. Wait a minute.' })
+    }
     if (req.method === 'GET' && url.pathname === '/icon.png') {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', ...CORS })
       return res.end(icon())
     }
     const pageId = req.method === 'GET' ? /^\/i\/([1-9A-HJ-NP-Za-km-z]{10,16})$/.exec(url.pathname)?.[1] : undefined
     if (pageId) {
-      const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' }
+      // A fresh nonce per page: only our own inline script runs; no other scripts, frames, forms or plugins.
+      const scriptNonce = randomBytes(16).toString('base64')
+      const headers = {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+        'x-frame-options': 'DENY',
+        'content-security-policy': `default-src 'none'; script-src 'nonce-${scriptNonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      }
       try {
-        const html = await invoicePage(pageId, originOf(req, d.publicUrl))
+        const html = await invoicePage(pageId, originOf(req, d.publicUrl), scriptNonce)
         res.writeHead(html ? 200 : 404, headers)
         return res.end(html ?? '<!DOCTYPE html><title>Payday</title><p>This payment page does not exist.</p>')
       } catch (e) {
@@ -508,6 +568,8 @@ export function createApp(d: AppDeps): Server {
       const status =
         e instanceof HttpError
           ? e.status
+          : e instanceof AuthError
+            ? e.status
           : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError || e instanceof AutopayError || e instanceof ConvertError
             ? 400
             : e instanceof JupiterError || e instanceof CoinGeckoError
@@ -531,6 +593,19 @@ export function originOf(req: IncomingMessage, publicUrl?: string): string {
 let iconBytes: Buffer | null = null
 function icon(): Buffer {
   return (iconBytes ??= readFileSync(new URL('../../assets/images/icon.png', import.meta.url)))
+}
+
+/** A basket from the app: at most 10 items, each a CoinGecko-style id and a whole-number weight. */
+function parseBasket(v: unknown): Registration['basket'] {
+  if (v == null) return [{ stockId: 'sp500-xstock', weightBps: 10_000 }]
+  if (!Array.isArray(v) || v.length === 0 || v.length > 10) throw new HttpError(400, 'Bad basket')
+  return v.map((item) => {
+    const it = item as { stockId?: unknown; weightBps?: unknown }
+    if (typeof item !== 'object' || item === null || typeof it.stockId !== 'string' || !/^[a-z0-9-]{2,80}$/.test(it.stockId) || typeof it.weightBps !== 'number') {
+      throw new HttpError(400, 'Bad basket')
+    }
+    return { stockId: it.stockId, weightBps: it.weightBps }
+  })
 }
 
 function parseUsdcOrZero(v: unknown): string {

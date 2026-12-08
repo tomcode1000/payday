@@ -7,6 +7,7 @@ import { View } from 'react-native'
 
 import { formatError } from '@/features/wallet/util/format-error'
 
+import { useSession } from '../session'
 import { Dayo, type DayoMood } from '../ui/dayo'
 import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
 
@@ -54,6 +55,7 @@ const FEATURES = [
 export function Welcome() {
   const c = useColors()
   const { connect } = useMobileWallet()
+  const session = useSession(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -61,7 +63,9 @@ export function Welcome() {
     setBusy(true)
     setError(null)
     try {
-      await connect()
+      const account = await connect()
+      // One free signature proves this is your wallet, so only you can change your settings.
+      await session.signIn(String(account.address))
     } catch (e) {
       const msg = formatError(e)
       setError(/cancel/i.test(msg) ? 'You closed the wallet before approving. Try again when ready.' : msg)

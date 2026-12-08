@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isExpoPushToken, paymentPush, Pusher } from './push'
-import { Store, type Registration } from './store'
+import { AUTOPAY_KEEP_MS, AUTOPAY_MAX, Store, type Registration } from './store'
 import { fakeFetch } from './test-helpers'
 
 const TOKEN = 'ExponentPushToken[abc123]'
@@ -114,5 +114,27 @@ describe('autoInvestPush: paid with another token', () => {
     const m = autoInvestPush({ pushToken: 'ExponentPushToken[x]', total: 500_000_000n, invest: 50_000_000n, stockName: 'SP500 xStock', signature: 's', cluster: 'mainnet', paidWith: 'BONK' })
     expect(m.body).toBe('Your client paid in BONK. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do.')
     expect(autoInvestPush({ pushToken: 'ExponentPushToken[x]', total: 1n, invest: 1n, stockName: 'S', signature: 's', cluster: 'mainnet' }).body).not.toMatch(/client paid in/)
+  })
+})
+
+describe('Store: link payments waiting to land', () => {
+  const rec = (reference: string, atMs: number) => ({ reference, atMs }) as unknown as Parameters<Store['putAutopay']>[0]
+
+  it('drops built payments older than an hour first (their blockhash has long expired)', () => {
+    const s = new Store(null)
+    const t = 10_000_000
+    s.putAutopay(rec('old', t - AUTOPAY_KEEP_MS - 1), t)
+    s.putAutopay(rec('fresh', t - 60_000), t)
+    s.putAutopay(rec('new', t + 61_000), t + 61_000) // the next sweep, a minute later
+    expect(s.autopayFor(['old'])).toBeUndefined()
+    expect(s.autopayFor(['fresh'])?.reference).toBe('fresh')
+  })
+
+  it('a flood of fresh link requests stops at the hard cap, keeping the newest', () => {
+    const s = new Store(null)
+    const t = 10_000_000
+    for (let i = 0; i <= AUTOPAY_MAX; i++) s.putAutopay(rec(`r${i}`, t - (AUTOPAY_MAX - i)), t)
+    expect(s.autopayFor(['r0'])).toBeUndefined()
+    expect(s.autopayFor([`r${AUTOPAY_MAX}`])).toBeDefined()
   })
 })

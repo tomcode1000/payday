@@ -77,24 +77,41 @@ export class ApiError extends Error {
   }
 }
 
+// The wallet's session (see session.ts). Sent as a header, never a cookie.
+let authToken: string | null = null
+let onAuthLost: (() => void) | null = null
+export function setAuthToken(t: string | null) {
+  authToken = t
+}
+/** Called when the server refuses the session (expired, or signed in as another wallet). */
+export function setOnAuthLost(fn: () => void) {
+  onAuthLost = fn
+}
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let res: Response
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['content-type'] = 'application/json'
+  if (authToken) headers.authorization = `Bearer ${authToken}`
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(`Can't reach the Payday server at ${API_URL}.`, 0)
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (res.status === 401 && authToken) onAuthLost?.()
   if (!res.ok) throw new ApiError(data.error ?? `Server error ${res.status}`, res.status)
   return data
 }
 
 export const api = {
   health: () => call<{ ok: boolean; judgeMode: boolean }>('/health'),
+  authNonce: (owner: string) => call<{ nonce: string; message: string }>('/auth/nonce', { owner }),
+  authVerify: (owner: string, signature: string) => call<{ token: string; expiresAtMs: number }>('/auth/verify', { owner, signature }),
   seeker: (owner: string) => call<SeekerId>(`/seeker?owner=${encodeURIComponent(owner)}`),
   stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
   rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),

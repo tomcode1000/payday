@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T19:36:38.391Z",
-  "tests": 429,
-  "passed": 429,
+  "generatedAt": "2026-12-08T20:03:14.462Z",
+  "tests": 456,
+  "passed": 456,
   "failed": 0,
-  "files": 23,
-  "badge": "429 passing",
+  "files": 25,
+  "badge": "456 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,13 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 61,
-      "passed": 61
+      "tests": 69,
+      "passed": 69
+    },
+    {
+      "file": "server/src/auth.test.ts",
+      "tests": 12,
+      "passed": 12
     },
     {
       "file": "server/src/autopay.test.ts",
@@ -48,8 +53,13 @@
     },
     {
       "file": "server/src/push-store.test.ts",
-      "tests": 16,
-      "passed": 16
+      "tests": 18,
+      "passed": 18
+    },
+    {
+      "file": "server/src/rate-limit.test.ts",
+      "tests": 5,
+      "passed": 5
     },
     {
       "file": "server/src/seeker.test.ts",

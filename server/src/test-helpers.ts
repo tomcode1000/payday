@@ -1,3 +1,5 @@
+import bs58 from 'bs58'
+import { generateKeyPairSync, sign } from 'node:crypto'
 // Shared fakes for server tests (not shipped in the app).
 
 import type { Fetch } from './coingecko'
@@ -104,4 +106,12 @@ export function exactOutRoute(o: { inputMint?: string; inAmount: string; maxIn: 
       routePlan: [{ swapInfo: { label: 'Whirlpool' } }],
     },
   }
+}
+
+/** A wallet for sign-in tests: its base58 address and a signer, like a phone wallet's signMessages. */
+export function testWallet() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const x = publicKey.export({ format: 'jwk' }).x!
+  const owner = bs58.encode(Buffer.from(x, 'base64url'))
+  return { owner, sign: (text: string) => sign(null, Buffer.from(text), privateKey) }
 }

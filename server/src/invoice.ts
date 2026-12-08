@@ -48,6 +48,8 @@ export interface PageInfo {
   stockName: string
   /** The freelancer's .skr name and Seeker Genesis Token, verified on Solana mainnet. */
   seeker?: SeekerId
+  /** Content-Security-Policy nonce for the page's one inline script. */
+  scriptNonce?: string
 }
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
@@ -140,7 +142,7 @@ export async function renderInvoicePage(p: PageInfo): Promise<string> {
   ${test}
   <footer>Payday · <a href="https://www.coingecko.com/en/api" rel="noopener">Price data by CoinGecko</a></footer>
 </main>
-<script>
+<script${p.scriptNonce ? ` nonce="${escapeHtml(p.scriptNonce)}"` : ''}>
   var links = ${JSON.stringify(options.map((o) => o.link)).replace(/</g, '\\u003c')};
   var syms = ${JSON.stringify(options.map((o) => o.symbol)).replace(/</g, '\\u003c')};
   var link = links[0];

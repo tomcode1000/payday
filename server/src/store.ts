@@ -6,6 +6,9 @@ import { dirname } from 'node:path'
 import type { AutopayRecord } from './autopay'
 import type { Invoice } from './invoice'
 
+export const AUTOPAY_KEEP_MS = 60 * 60 * 1000
+export const AUTOPAY_MAX = 5_000
+
 export type Cluster = 'mainnet' | 'devnet'
 
 export interface Registration {
@@ -46,6 +49,7 @@ interface Data {
 const key = (owner: string, cluster: Cluster) => `${cluster}:${owner}`
 
 export class Store {
+  private autopaySweptAt = 0
   private data: Data = { registrations: {}, seen: {}, events: [] }
   private seenCount: number | undefined
 
@@ -96,12 +100,24 @@ export class Store {
     this.save()
   }
 
-  putAutopay(r: AutopayRecord) {
+  /**
+   * A built link payment, waiting for the client's wallet to send it. Its blockhash expires within about
+   * two minutes, so after an hour it can never land: those are dropped first. A flood of link requests
+   * therefore cannot push out a payment that is still in flight (hard cap: the newest 5,000).
+   */
+  putAutopay(r: AutopayRecord, now = Date.now()) {
     const all = (this.data.autopays ??= {})
+    // Sweeping expired records is O(n), so do it at most once a minute (or when over the cap).
+    let n = Object.keys(all).length + 1
+    if (now - this.autopaySweptAt > 60_000 || n > AUTOPAY_MAX) {
+      this.autopaySweptAt = now
+      for (const k of Object.keys(all)) if (now - all[k].atMs > AUTOPAY_KEEP_MS) delete all[k]
+      n = Object.keys(all).length + 1
+    }
     all[r.reference] = r
-    const keys = Object.keys(all)
-    if (keys.length > 2000) {
-      for (const k of keys.sort((a, b) => all[a].atMs - all[b].atMs).slice(0, keys.length - 1500)) delete all[k]
+    if (n > AUTOPAY_MAX) {
+      const keys = Object.keys(all)
+      for (const k of keys.sort((a, b) => all[a].atMs - all[b].atMs).slice(0, keys.length - AUTOPAY_MAX)) delete all[k]
     }
     this.save()
   }

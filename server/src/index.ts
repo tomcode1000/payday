@@ -6,6 +6,8 @@ import { Connection, Keypair, PublicKey } from '@solana/web3.js'
 import bs58 from 'bs58'
 import { formatLocal } from '../../src/core/money'
 import { createApp } from './app'
+import { loadSessionSecret, makeAuth } from './auth'
+import { MinuteLimiter } from './rate-limit'
 import { mainnetSeekerSources, makeSeekerLookup } from './seeker'
 import { Web3Chain } from './chain'
 import { CoinGecko } from './coingecko'
@@ -60,12 +62,17 @@ const app = createApp({
   mainnetTools: web3MainnetTools(mainnet),
   linkLimiter: new DailyLimiter(Number(env.LINK_DAILY_LIMIT ?? 200)),
   publicUrl: env.PUBLIC_URL,
+  auth: makeAuth(loadSessionSecret(env.SESSION_SECRET, env.SESSION_SECRET_FILE ?? 'data/session-secret')),
+  ipLimiter: new MinuteLimiter(Number(env.IP_PER_MINUTE ?? 120)),
+  nonceLimiter: new MinuteLimiter(5),
+  trustProxy: env.TRUST_PROXY === '1',
   seeker: makeSeekerLookup(mainnetSeekerSources(env.MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com')),
   judge: judgeCfg && {
     cfg: judgeCfg,
     connection: devnet,
     send: (tx) => sendJudgeTx(devnet, tx),
     limiter: new DailyLimiter(Number(env.JUDGE_DAILY_LIMIT ?? 40)),
+    globalLimiter: new DailyLimiter(Number(env.JUDGE_GLOBAL_DAILY_LIMIT ?? 1500)),
   },
 })
 
@@ -75,6 +82,8 @@ for (const reg of store.all()) {
 }
 watcher.startPolling(Number(env.POLL_MS ?? 20_000))
 
-app.listen(port, () => {
-  console.log(`payday server on :${port} (CoinGecko ${env.COINGECKO_API_KEY ? 'keyed' : 'keyless'}, judge mode ${judgeCfg ? 'on' : 'off'})`)
+// In production set BIND_HOST=127.0.0.1 so only the local reverse proxy (Caddy, which adds HTTPS) can reach it.
+const host = env.BIND_HOST ?? '0.0.0.0'
+app.listen(port, host, () => {
+  console.log(`payday server on ${host}:${port} (CoinGecko ${env.COINGECKO_API_KEY ? 'keyed' : 'keyless'}, judge mode ${judgeCfg ? 'on' : 'off'})`)
 })
