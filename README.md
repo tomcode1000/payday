@@ -113,9 +113,9 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 For judges who want to try everything with a test wallet and no money:
 
-1. The app starts in **Judge mode** (Settings → Network → Devnet). The home screen shows a "Judge mode · devnet" label.
+1. The app starts in **Test mode** on Solana devnet (Settings → Network → Test mode). Every screen shows a "Test mode" label.
 2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
-3. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10%?"*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
+3. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10% ($50) into stocks? Payday checks the price first."*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
 
 Either way the price decision uses live CoinGecko and Jupiter mainnet data; only settlement uses test tokens.
 
