@@ -13,6 +13,8 @@ export interface PaydaySettings {
   stockId: string
   /** App theme. Light by default, as in the designs. */
   theme: 'light' | 'dark'
+  /** v2: invest the saved share automatically when a client pays through my Payday link. */
+  autoInvest: boolean
   /** Last connected wallet; lets launch wait for it to be restored. Cleared on disconnect. */
   lastOwner: string | null
 }
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS: PaydaySettings = {
   currency: 'usd',
   stockId: 'sp500-xstock',
   theme: 'light',
+  autoInvest: false,
   lastOwner: null,
 }
 

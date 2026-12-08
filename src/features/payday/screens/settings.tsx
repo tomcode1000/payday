@@ -102,6 +102,20 @@ export function Settings() {
         </View>
       </Section>
 
+      <Section
+        icon="flash"
+        note={`When a client pays through your Payday link, ${s.percentBps / 100}% goes into the stock as the money arrives, if the price is fair. Otherwise it all lands as USDC.`}
+        title="Invest on the way in">
+        <Segmented
+          onChange={(k) => updateSettings({ autoInvest: k === 'on' })}
+          options={[
+            { key: 'on', label: 'On' },
+            { key: 'off', label: 'Off' },
+          ]}
+          value={s.autoInvest ? 'on' : 'off'}
+        />
+      </Section>
+
       <Section icon="layers" note="The stock your savings buy." title="Stock">
         <Picker
           items={choices}

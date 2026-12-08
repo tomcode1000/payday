@@ -100,6 +100,8 @@ export function useNotificationRouting(fallbackBps: number) {
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((res) => {
       const data = res.notification.request.content.data as { kind?: string; amount?: string; signature?: string }
+      // Invested on the way in (v2 link payment): nothing to do, show the ledger.
+      if (data?.kind === 'autoinvest') return router.push('/ledger')
       if (data?.kind !== 'payment' || !data.amount) return
       const bps = percentForAction(res.actionIdentifier, fallbackBps)
       if (bps == null) return

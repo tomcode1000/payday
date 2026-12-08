@@ -1,29 +1,81 @@
 // Get paid: a Solana Pay QR code any Solana wallet can scan.
+// v2: with "Invest on the way in" on and an amount set, the code is an
+// auto-invest link (a Solana Pay transaction request): the client pays once and
+// the saved share goes into the stock as the money arrives, if the price is fair.
 
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TextInput, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
+import { autopayLink } from '@/core/autopay'
+import { fromBaseUnits } from '@/core/money'
 import { buildTransferRequest } from '@/core/solana-pay'
 import { formatError } from '@/features/wallet/util/format-error'
 
-import { api } from '../api'
-import { MAINNET_USDC } from '../config'
+import { api, type LinkPreview } from '../api'
+import { API_URL, MAINNET_USDC } from '../config'
+import { updateSettings, useSettings } from '../settings'
 import { useJudgeConfig, useOwner, usePaydayMode } from '../use-payday'
-import { Btn, F, H1, Logo, Screen, T, TestModePill, useColors } from '../ui/kit'
+import { Btn, Card, F, H1, Logo, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
 import { Welcome } from './welcome'
+
+const AMOUNT = /^\d+(\.\d{1,6})?$/
+const usd = (base: string) => `$${fromBaseUnits(BigInt(base), 6)}`
+
+function useDebounced<V>(v: V, ms: number): V {
+  const [d, setD] = useState(v)
+  useEffect(() => {
+    const t = setTimeout(() => setD(v), ms)
+    return () => clearTimeout(t)
+  }, [v, ms])
+  return d
+}
+
+function PreviewLine({ p }: { p: LinkPreview }) {
+  if (p.decision === 'invest') {
+    return (
+      <Card tone="green">
+        <T weight="semibold">{`If they pay now: ${usd(p.keep)} lands as USDC and ${usd(p.invest)} goes into ${p.check?.stock.name ?? 'the stock'}.`}</T>
+        <T muted size={13}>
+          Price checked against CoinGecko just now. It is checked again the moment they pay.
+        </T>
+      </Card>
+    )
+  }
+  const why = p.decision === 'small' ? 'The saved share is too small to invest.' : (p.reasons[0] ?? 'The price is not fair right now.')
+  return (
+    <Card tone="amber">
+      <T weight="semibold">{`If they pay now: all ${usd(p.total)} lands as USDC.`}</T>
+      <T muted size={13}>{`${why} You'll get the usual save prompt instead.`}</T>
+    </Card>
+  )
+}
 
 export function GetPaid() {
   const c = useColors()
   const owner = useOwner()
-  const { mode } = usePaydayMode()
+  const { mode, apiCluster } = usePaydayMode()
+  const s = useSettings()
   const judge = useJudgeConfig()
   const [amount, setAmount] = useState('')
   const [copied, setCopied] = useState(false)
   const [paying, setPaying] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+
+  const amt = amount.trim()
+  const amountOk = AMOUNT.test(amt) && Number(amt) > 0
+  // Wallets only call https endpoints, so the link needs the hosted server.
+  const linkReady = s.autoInvest && amountOk && API_URL.startsWith('https://')
+  const debounced = useDebounced(amt, 500)
+  const preview = useQuery({
+    queryKey: ['pay-preview', owner, apiCluster, debounced, s.percentBps, s.stockId],
+    queryFn: () => api.payPreview(owner!, apiCluster, debounced),
+    enabled: Boolean(owner && linkReady && debounced === amt),
+    staleTime: 30_000,
+  })
 
   if (!owner) return <Welcome />
 
@@ -31,7 +83,8 @@ export function GetPaid() {
   let url: string | null = null
   let error: string | null = null
   try {
-    if (mint) url = buildTransferRequest({ recipient: owner, amount: amount.trim() || undefined, splToken: mint, label: 'Payday' })
+    if (linkReady) url = autopayLink({ server: API_URL, owner, cluster: apiCluster, amount: amt })
+    else if (mint) url = buildTransferRequest({ recipient: owner, amount: amt || undefined, splToken: mint, label: 'Payday' })
   } catch (e) {
     error = formatError(e)
   }
@@ -40,8 +93,17 @@ export function GetPaid() {
     setPaying(true)
     setNote(null)
     try {
-      await api.judgePay(owner!, amount.trim() || '500')
-      setNote('Payment sent. Your notification arrives in a few seconds.')
+      if (s.autoInvest) {
+        const r = await api.judgeLinkPay(owner!, amt || '500')
+        setNote(
+          r.decision === 'invest'
+            ? `Paid through your link: ${usd(r.keep)} landed as USDC and ${usd(r.invest)} went into ${r.check?.stock.name ?? 'the stock'}. Your notification arrives in a few seconds.`
+            : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC. Watch for the save prompt.`,
+        )
+      } else {
+        await api.judgePay(owner!, amt || '500')
+        setNote('Payment sent. Your notification arrives in a few seconds.')
+      }
     } catch (e) {
       setNote(formatError(e))
     } finally {
@@ -53,7 +115,9 @@ export function GetPaid() {
     <Screen right={mode === 'judge' ? <TestModePill /> : undefined}>
       <H1 align="center">Get paid</H1>
       <T align="center" muted>
-        Clients scan this with any Solana wallet to pay you in USDC.
+        {linkReady
+          ? `Your client pays once. ${s.percentBps / 100}% is invested as the money arrives, if the price is fair.`
+          : 'Clients scan this with any Solana wallet to pay you in USDC.'}
       </T>
 
       <View style={{ alignItems: 'center', alignSelf: 'center', backgroundColor: '#FFFFFF', borderColor: c.border, borderRadius: 24, borderWidth: 1, padding: 18 }}>
@@ -72,7 +136,9 @@ export function GetPaid() {
           </View>
         )}
       </View>
-      <T align="center" muted size={13}>{`${owner.slice(0, 6)}…${owner.slice(-6)} · USDC on Solana`}</T>
+      <T align="center" muted size={13}>
+        {`${owner.slice(0, 6)}…${owner.slice(-6)} · ${linkReady ? `${amt} USDC · invests on the way in` : 'USDC on Solana'}`}
+      </T>
 
       <Btn
         disabled={!url}
@@ -88,22 +154,48 @@ export function GetPaid() {
       />
 
       <View style={{ gap: 8 }}>
-        <T weight="semibold">Amount (optional)</T>
+        <T weight="semibold">{s.autoInvest ? 'Amount' : 'Amount (optional)'}</T>
         <View style={{ alignItems: 'center', backgroundColor: c.card, borderColor: c.border, borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 10, paddingHorizontal: 14 }}>
           <Ionicons color={c.greenText} name="logo-usd" size={18} />
           <TextInput
             accessibilityLabel="Amount in USDC"
             keyboardType="decimal-pad"
             onChangeText={(v) => setAmount(v.replace(',', '.'))}
-            placeholder="Client types it, e.g. 50"
+            placeholder={s.autoInvest ? 'e.g. 500' : 'Client types it, e.g. 50'}
             placeholderTextColor={c.faint}
             style={{ color: c.ink, flex: 1, fontFamily: F.medium, fontSize: 16, minHeight: 50 }}
             value={amount}
           />
         </View>
+        {s.autoInvest && !amountOk ? (
+          <T muted size={13}>
+            Enter the amount to make an invest-on-the-way-in link. Without one, the client gets a plain USDC link.
+          </T>
+        ) : null}
       </View>
 
-      {mode === 'judge' ? <Btn busy={paying} icon="send" label="Simulate the client paying" onPress={() => void simulate()} /> : null}
+      <View style={{ gap: 8 }}>
+        <T weight="semibold">Invest on the way in</T>
+        <Segmented
+          onChange={(k) => updateSettings({ autoInvest: k === 'on' })}
+          options={[
+            { key: 'on', label: 'On' },
+            { key: 'off', label: 'Off' },
+          ]}
+          value={s.autoInvest ? 'on' : 'off'}
+        />
+      </View>
+
+      {linkReady && preview.data ? <PreviewLine p={preview.data} /> : null}
+      {linkReady && preview.error ? (
+        <T muted size={13}>
+          {formatError(preview.error)}
+        </T>
+      ) : null}
+
+      {mode === 'judge' ? (
+        <Btn busy={paying} icon="send" label={s.autoInvest ? 'Simulate the client paying through your link' : 'Simulate the client paying'} onPress={() => void simulate()} />
+      ) : null}
       {note ? (
         <T align="center" size={13}>
           {note}

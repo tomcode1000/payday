@@ -56,6 +56,17 @@ export interface Ledger {
   attribution: string
 }
 
+export interface LinkPreview {
+  decision: 'invest' | 'off' | 'small' | 'wait' | 'block' | 'unavailable'
+  total: string
+  invest: string
+  keep: string
+  stockId: string
+  reasons: string[]
+  check: CheckResult | null
+  attribution: string
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -88,8 +99,10 @@ export const api = {
   check: (stockId: string, usdc: string) => call<CheckResult>('/check', { stockId, usdc }),
   swap: (owner: string, stockId: string, usdc: string, force = false) =>
     call<{ tx: string; check: CheckResult }>('/swap', { owner, stockId, usdc, force }),
-  register: (r: { owner: string; cluster: 'mainnet' | 'devnet'; pushToken: string | null; percentBps: number; currency: string; basket: { stockId: string; weightBps: number }[] }) =>
+  register: (r: { owner: string; cluster: 'mainnet' | 'devnet'; pushToken: string | null; percentBps: number; currency: string; basket: { stockId: string; weightBps: number }[]; autoInvest?: boolean }) =>
     call<{ ok: true }>('/register', r),
+  payPreview: (owner: string, cluster: 'mainnet' | 'devnet', usdc: string) =>
+    call<LinkPreview>(`/pay/preview?to=${owner}&cluster=${cluster}&amount=${encodeURIComponent(usdc)}`),
   events: (owner: string, cluster: 'mainnet' | 'devnet') =>
     call<{ events: PaydayEvent[] }>(`/events?owner=${owner}&cluster=${cluster}`),
   saved: (s: { owner: string; cluster: 'mainnet' | 'devnet'; signature: string; usdc: string; stockId: string; termsHash: string; from?: string }) =>
@@ -103,5 +116,6 @@ export const api = {
   judgePay: (owner: string, usdc = '500') => call<{ signature: string; amount: string }>('/judge/pay', { owner, usdc }),
   judgeBuy: (owner: string, stockId: string, usdc: string, force = false) =>
     call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force }),
+  judgeLinkPay: (owner: string, usdc = '500') => call<LinkPreview & { signature: string; stockOut: string }>('/judge/link-pay', { owner, usdc }),
   judgeSubmit: (tx: string) => call<{ signature: string }>('/judge/submit', { tx }),
 }

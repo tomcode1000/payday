@@ -1,0 +1,47 @@
+{
+  "what": "Auto-invest link payment, judge mode on devnet (test tokens; the decision used live CoinGecko + Jupiter mainnet data)",
+  "ranAt": "2026-12-08T13:42:07.582Z",
+  "explorer": "https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet",
+  "signature": "4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG",
+  "freelancer": "5jxs4dvXBK4gwhCQeNAxP5E85dVXmfXZkmn3gUaBNHFE",
+  "memoLog": "Program log: Memo (len 79): \"payday:auto:v1:daf5e676982989cb8c2c754d0ad4238f0f81992f906b61b7c6300b1bd2e30eda\"",
+  "freelancerBalancesAfter": [
+    {
+      "mint": "C2EdR5jRKVGYuZRwFRt3zTzNd9xjcU3uqNGtE5ZiKBw7",
+      "amount": "450"
+    },
+    {
+      "mint": "2vNErveUCdWqaHMovYfMixFgfJMrci6rDixoCTmH74tg",
+      "amount": "0.06913716"
+    }
+  ],
+  "watcherEvents": [
+    {
+      "kind": "save",
+      "owner": "5jxs4dvXBK4gwhCQeNAxP5E85dVXmfXZkmn3gUaBNHFE",
+      "cluster": "devnet",
+      "signature": "4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG",
+      "amount": "50000000",
+      "detail": {
+        "stockId": "sp500-xstock",
+        "termsHash": "daf5e676982989cb8c2c754d0ad4238f0f81992f906b61b7c6300b1bd2e30eda",
+        "from": "4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG",
+        "auto": true,
+        "stockOut": "6913716"
+      },
+      "atMs": 1796737288818
+    },
+    {
+      "kind": "payment",
+      "owner": "5jxs4dvXBK4gwhCQeNAxP5E85dVXmfXZkmn3gUaBNHFE",
+      "cluster": "devnet",
+      "signature": "4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG",
+      "amount": "500000000",
+      "detail": {
+        "via": "link",
+        "save": "50000000"
+      },
+      "atMs": 1796737288815
+    }
+  ]
+}
