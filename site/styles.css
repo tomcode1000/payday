@@ -263,3 +263,6 @@ footer a:hover { color: var(--ink); }
   section { padding: 64px 0; }
   footer .links { margin-left: 0; }
 }
+
+.sub.pitch { max-width: 62ch; margin-left: auto; margin-right: auto; line-height: 1.6; }
+.sub.pitch b { color: var(--ink); }
