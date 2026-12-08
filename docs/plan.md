@@ -1,9 +1,9 @@
 # Payday: the plan
 
-One promise: **every payment a freelancer receives saves a slice into US stocks, at a fair price.**
+One promise: **every payment a freelancer receives invests a slice in US stocks, at a fair price.**
 It is delivered in two stages, built in this order.
 
-## Stage 1: save from the notification (built first)
+## Stage 1: invest from the notification (built first)
 
 Covers any payment, whoever sends it and however.
 
@@ -13,7 +13,7 @@ Covers any payment, whoever sends it and however.
 4. They tap Buy and approve in their wallet.
 
 Two taps from the notification, plus the wallet approval. The Skipped ledger shows what skipped
-savings would be worth today, priced by CoinGecko.
+investments would be worth today, priced by CoinGecko.
 
 ## Stage 2: invest on the way in (built second)
 
@@ -22,7 +22,7 @@ Covers payments made through the freelancer's own Payday link. This is zero taps
 1. The freelancer turns on "Invest on the way in" and shares their Payday link or QR code with the amount.
 2. The client opens it in any Solana Pay wallet (Phantom, Solflare). The wallet asks Payday's server for
    the transaction (a Solana Pay *transaction request*).
-3. At that second, the server runs the same fair-price check on the saved share:
+3. At that second, the server runs the same fair-price check on the share to invest:
    - **fair:** one transaction sends 90% to the freelancer as USDC and swaps 10% through Jupiter into the
      stock token, delivered straight to the freelancer's wallet;
    - **not fair** (premium, thin pool, stale data, check unavailable): the whole payment lands as USDC and
@@ -52,7 +52,7 @@ one Solana transaction, the token is still converted and the whole payment lands
 | Any other way (exchange, plain address) | Stage 1 notification. |
 
 Both stages write to the same ledger and the same on-chain memo format (`payday:v1:<terms hash>` for
-notification buys, `payday:auto:v1:<terms hash>` for link payments), so every saving can be traced.
+notification buys, `payday:auto:v1:<terms hash>` for link payments), so every investment can be traced.
 
 ## Proof
 

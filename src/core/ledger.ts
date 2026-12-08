@@ -52,7 +52,7 @@ export function buildLedger(
   priceAt: Map<string, number>,
   priceNow: number | null,
 ): { items: LedgerItem[]; totals: LedgerTotals } {
-  if (!Number.isInteger(bps) || bps < 1 || bps > 10_000) throw new Error('Save percent must be between 0.01% and 100%.')
+  if (!Number.isInteger(bps) || bps < 1 || bps > 10_000) throw new Error('Invest percent must be between 0.01% and 100%.')
   const savedFrom = new Map<string, bigint>()
   for (const s of saves) if (s.from) savedFrom.set(s.from, (savedFrom.get(s.from) ?? 0n) + s.amount)
 
@@ -69,7 +69,7 @@ export function buildLedger(
       return { signature: p.signature, atMs: p.atMs, status: 'skipped', usd: share, wouldBeUsd: wouldBe, change: wouldBe == null || share === 0 ? null : wouldBe / share - 1 }
     })
 
-  // Saves not linked to a payment ("Save now") still count as saved money.
+  // Buys not linked to a payment ("Invest now") still count as invested money.
   const paid = new Set(payments.map((p) => p.signature))
   const unlinked = saves.filter((s) => !s.from || !paid.has(s.from))
   const savedUsd = items.filter((i) => i.status === 'saved').reduce((t, i) => t + i.usd, 0) + unlinked.reduce((t, s) => t + usd(s.amount), 0)

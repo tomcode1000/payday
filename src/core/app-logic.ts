@@ -15,7 +15,7 @@ export function percentForAction(action: string, fallbackBps: number): number | 
 
 /** Amount to save from a payment (both USDC base units). Rounds down. */
 export function saveFromPayment(payment: bigint, bps: number): bigint {
-  if (!Number.isInteger(bps) || bps < 1 || bps > 10_000) throw new Error('Save percent must be between 0.01% and 100%.')
+  if (!Number.isInteger(bps) || bps < 1 || bps > 10_000) throw new Error('Invest percent must be between 0.01% and 100%.')
   if (payment <= 0n) return 0n
   return (payment * BigInt(bps)) / 10_000n
 }

@@ -1,7 +1,7 @@
 // Judge mode (devnet). Real devnet transactions with test tokens, so judges
 // can run the whole flow with a test wallet and no money:
 //   1. "Get paid": a demo client sends test USDC to the judge's wallet.
-//   2. The watcher sees it and pushes "save 10%?".
+//   2. The watcher sees it and pushes "invest 10%?".
 //   3. The judge signs a buy: test USDC goes to the treasury, test stock
 //      tokens come back, priced at CoinGecko's real live price.
 // The treasury pays every fee, so the judge needs no devnet SOL.

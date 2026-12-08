@@ -116,7 +116,7 @@ export function Settings() {
         />
       </Section>
 
-      <Section icon="layers" note="The stock your savings buy." title="Stock">
+      <Section icon="layers" note="The stock your investments buy." title="Stock">
         <Picker
           items={choices}
           onPick={(x) => updateSettings({ stockId: x.key })}

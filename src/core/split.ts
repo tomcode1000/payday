@@ -21,7 +21,7 @@ export class RuleError extends Error {}
 
 export function validateRule(rule: SaveRule): void {
   if (!Number.isInteger(rule.percentBps) || rule.percentBps < 1 || rule.percentBps > 10_000) {
-    throw new RuleError('Save percent must be between 0.01% and 100%.')
+    throw new RuleError('Invest percent must be between 0.01% and 100%.')
   }
   if (rule.minPayment < 0n) throw new RuleError('Minimum payment cannot be negative.')
   if (rule.maxSave != null && rule.maxSave <= 0n) throw new RuleError('Cap must be positive.')

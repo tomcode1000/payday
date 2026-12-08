@@ -65,7 +65,7 @@ function Root() {
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="save" />
+        <Stack.Screen name="invest" />
       </Stack>
       {splash ? <AnimatedSplash onDone={hideSplash} ready={ready} /> : null}
     </View>

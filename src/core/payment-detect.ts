@@ -32,7 +32,7 @@ export interface IncomingPayment {
  * Payments into `owner` for the given mints. Ignored:
  * - failed transactions;
  * - transactions the owner signed (their own swaps and transfers, including
- *   Payday's own buys, so a buy never triggers another "save?" prompt);
+ *   Payday's own buys, so a buy never triggers another "invest?" prompt);
  * - amounts below `minAmount`.
  */
 export function detectIncoming(

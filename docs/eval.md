@@ -57,7 +57,7 @@ This is the Payday habit replayed on CoinGecko's daily prices for the S&P 500 to
 | | |
 |---|---|
 | Payments | 27 ($13,500 in total) |
-| Saved into the S&P 500 token | $1,350 |
+| Invested in the S&P 500 token | $1,350 |
 | Value at the end | $1,359.65 (+0.7%) |
 
 It was a flat year for this token, so the gain is small. Past prices say nothing about future ones. Over the same year the naira went from ₦1,450 to ₦1,357 per dollar (CoinGecko USDC/NGN), so dollar savings bought fewer naira at the end. We show this for scale only; Payday does not promise returns.

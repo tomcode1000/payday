@@ -153,12 +153,12 @@ function Connected() {
       <Pressable
         accessibilityRole="button"
         onPress={() =>
-          lastUnsaved ? router.push({ pathname: '/save', params: { payment: lastUnsaved.amount!, bps: String(s.percentBps), from: lastUnsaved.signature ?? '' } }) : router.push('/get-paid')
+          lastUnsaved ? router.push({ pathname: '/invest', params: { payment: lastUnsaved.amount!, bps: String(s.percentBps), from: lastUnsaved.signature ?? '' } }) : router.push('/get-paid')
         }
         style={{ alignItems: 'center', backgroundColor: c.primary, borderRadius: 22, flexDirection: 'row', gap: 14, padding: 18 }}
       >
         <View style={{ alignItems: 'center', backgroundColor: '#F6FAF7', borderRadius: 20, height: 72, justifyContent: 'center', overflow: 'hidden', width: 72 }}>
-          <Dayo mood={mood === 'calm' && lastUnsaved ? 'paid' : mood} size={68} />
+          <Dayo mood={mood === 'calm' && lastUnsaved ? 'paid' : mood} size={68} tappable={false} />
         </View>
         <View style={{ flex: 1 }}>
           {lastUnsaved ? (
@@ -186,7 +186,7 @@ function Connected() {
       <AlertsCard />
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Tile href="/save" icon="wallet" note="Price checked first" title="Invest" />
+        <Tile href="/invest" icon="wallet" note="Price checked first" title="Invest" />
         <Tile href="/get-paid" icon="qr-code" note="Show your QR code" title="Get paid" />
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>

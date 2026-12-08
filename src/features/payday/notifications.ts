@@ -105,7 +105,7 @@ export function useNotificationRouting(fallbackBps: number) {
       if (data?.kind !== 'payment' || !data.amount) return
       const bps = percentForAction(res.actionIdentifier, fallbackBps)
       if (bps == null) return
-      router.push({ pathname: '/save', params: { payment: data.amount, bps: String(bps), from: data.signature ?? '' } })
+      router.push({ pathname: '/invest', params: { payment: data.amount, bps: String(bps), from: data.signature ?? '' } })
     })
     return () => sub.remove()
   }, [fallbackBps])

@@ -3,7 +3,7 @@
 // builds one transaction: most of the payment lands as USDC, and the saved
 // share is swapped into a stock token delivered straight to the freelancer's
 // wallet, only if the fair-price check passes at that second. Otherwise the
-// whole payment lands as USDC and the normal "save?" notification follows.
+// whole payment lands as USDC and the normal "invest?" notification follows.
 //
 // All amounts are integer base units (bigint).
 

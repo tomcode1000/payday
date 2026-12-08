@@ -11,8 +11,8 @@
 //   signing   gentle sway               waiting for the wallet       light tap
 
 import * as Haptics from 'expo-haptics'
-import { useEffect } from 'react'
-import { Platform, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Platform, Pressable, View } from 'react-native'
 import Animated, {
   cancelAnimation,
   Easing,
@@ -66,80 +66,226 @@ function buzz(mood: DayoMood) {
 
 const soft = Easing.inOut(Easing.sin)
 
-export function Dayo({ mood = 'calm', size = 160, haptics = true }: { mood?: DayoMood; size?: number; haptics?: boolean }) {
+type Props = {
+  mood?: DayoMood
+  size?: number
+  haptics?: boolean
+  /** Show these moods in turn (the welcome screen shows off Dayo's reactions). */
+  cycle?: DayoMood[]
+  /** Tap Dayo and he jumps. On by default. */
+  tappable?: boolean
+}
+
+export function Dayo({ mood = 'calm', size = 160, haptics = true, cycle, tappable = true }: Props) {
   const reduce = useReducedMotion()
+  const [tapped, setTapped] = useState<DayoMood | null>(null)
+  const [step, setStep] = useState(0)
+  const shown: DayoMood = tapped ?? (cycle?.length ? cycle[step % cycle.length] : mood)
+
+  // Float (y, rot, sy) runs all the time; hop (hy, sx) is the one-shot reaction on top of it.
   const y = useSharedValue(0)
+  const hy = useSharedValue(0)
   const x = useSharedValue(0)
   const sx = useSharedValue(1)
   const sy = useSharedValue(1)
   const rot = useSharedValue(0)
 
   useEffect(() => {
-    for (const v of [y, x, sx, sy, rot]) cancelAnimation(v)
+    if (!cycle?.length) return
+    const t = setInterval(() => setStep((s) => s + 1), 2600)
+    return () => clearInterval(t)
+  }, [cycle?.length])
+
+  useEffect(() => {
+    if (!tapped) return
+    const t = setTimeout(() => setTapped(null), 1600)
+    return () => clearTimeout(t)
+  }, [tapped])
+
+  useEffect(() => {
+    for (const v of [y, hy, x, sx, sy, rot]) cancelAnimation(v)
     y.value = 0
+    hy.value = 0
     x.value = 0
     sx.value = 1
     sy.value = 1
     rot.value = 0
-    if (haptics) buzz(mood)
+    if (haptics && !cycle) buzz(shown)
     if (reduce) return
-    const jump = size * 0.14
-    switch (mood) {
+    const jump = size * 0.16
+    const lift = size * 0.035
+
+    /** Always alive: floats up and down, sways a little, breathes. */
+    const float = (speed = 1, sway = 1.6) => {
+      y.value = withRepeat(
+        withSequence(
+          withTiming(-lift, { duration: 1300 * speed, easing: soft }),
+          withTiming(0, { duration: 1300 * speed, easing: soft }),
+        ),
+        -1,
+      )
+      sy.value = withRepeat(
+        withSequence(
+          withTiming(1.025, { duration: 1300 * speed, easing: soft }),
+          withTiming(0.99, { duration: 1300 * speed, easing: soft }),
+        ),
+        -1,
+      )
+      rot.value = withRepeat(
+        withSequence(
+          withTiming(-sway, { duration: 2600 * speed, easing: soft }),
+          withTiming(sway, { duration: 2600 * speed, easing: soft }),
+        ),
+        -1,
+        true,
+      )
+    }
+    const hop = (h: number) =>
+      withSequence(
+        withTiming(-h, { duration: 240, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 220, easing: Easing.in(Easing.quad) }),
+      )
+
+    switch (shown) {
       case 'calm':
-        // Breathing: a slow rise and fall, forever.
-        sy.value = withRepeat(withSequence(withTiming(1.018, { duration: 1500, easing: soft }), withTiming(1, { duration: 1500, easing: soft })), -1)
+        float()
+        // A little hello hop every few seconds.
+        hy.value = withRepeat(withSequence(withDelay(3200, hop(size * 0.06)), withTiming(0, { duration: 10 })), -1)
         break
       case 'paid':
-        // Anticipation squash, jump, land with a squash, settle; then a smaller second hop.
-        sy.value = withSequence(withTiming(0.88, { duration: 130 }), withTiming(1.08, { duration: 170 }), withTiming(1, { duration: 220 }), withTiming(0.9, { duration: 90 }), withSpring(1, { damping: 7 }))
-        sx.value = withSequence(withTiming(1.1, { duration: 130 }), withTiming(0.95, { duration: 170 }), withTiming(1, { duration: 220 }), withTiming(1.08, { duration: 90 }), withSpring(1, { damping: 7 }))
-        y.value = withSequence(
+        // Squash, big jump, land with a squash, a smaller second hop, then float happily.
+        sx.value = withSequence(
+          withTiming(1.12, { duration: 130 }),
+          withTiming(0.94, { duration: 180 }),
+          withTiming(1, { duration: 200 }),
+          withTiming(1.1, { duration: 90 }),
+          withSpring(1, { damping: 7 }),
+        )
+        hy.value = withSequence(withTiming(0, { duration: 130 }), hop(jump), withDelay(160, hop(jump * 0.45)))
+        rot.value = withSequence(
           withTiming(0, { duration: 130 }),
-          withTiming(-jump, { duration: 260, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) }),
-          withDelay(260, withSequence(withTiming(-jump * 0.4, { duration: 180, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 180, easing: Easing.in(Easing.quad) }))),
+          withTiming(-6, { duration: 240 }),
+          withTiming(5, { duration: 220 }),
+          withSpring(0, { damping: 8 }),
+        )
+        y.value = withDelay(
+          1300,
+          withRepeat(
+            withSequence(
+              withTiming(-lift, { duration: 900, easing: soft }),
+              withTiming(0, { duration: 900, easing: soft }),
+            ),
+            -1,
+          ),
         )
         break
       case 'invested':
-        // A proud pop, then a little side-to-side wiggle.
-        sx.value = withSequence(withTiming(0.94, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 180 }))
-        sy.value = withSequence(withTiming(1.07, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 180 }))
-        rot.value = withDelay(260, withSequence(withTiming(-4, { duration: 110 }), withTiming(4, { duration: 140 }), withTiming(-2, { duration: 120 }), withTiming(0, { duration: 120 })))
+        // A proud pop and wiggle, then floats taller.
+        sx.value = withSequence(withTiming(0.92, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 180 }))
+        sy.value = withSequence(withTiming(1.1, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 180 }))
+        hy.value = withSequence(withDelay(100, hop(size * 0.08)))
+        rot.value = withDelay(
+          300,
+          withSequence(
+            withTiming(-7, { duration: 110 }),
+            withTiming(7, { duration: 140 }),
+            withTiming(-4, { duration: 120 }),
+            withTiming(0, { duration: 120 }),
+          ),
+        )
+        y.value = withDelay(
+          900,
+          withRepeat(
+            withSequence(
+              withTiming(-lift, { duration: 1100, easing: soft }),
+              withTiming(0, { duration: 1100, easing: soft }),
+            ),
+            -1,
+          ),
+        )
         break
       case 'guard':
-        // A firm step back with the shield, a tiny brace, then hold.
-        x.value = withSequence(withTiming(-size * 0.05, { duration: 140, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9 }))
-        rot.value = withSequence(withTiming(-3, { duration: 140 }), withTiming(2, { duration: 120 }), withSpring(0, { damping: 9 }))
-        sy.value = withDelay(500, withRepeat(withSequence(withTiming(1.01, { duration: 1800, easing: soft }), withTiming(1, { duration: 1800, easing: soft })), -1))
+        // A firm step back behind the shield, a brace, then holds steady and alert.
+        x.value = withSequence(
+          withTiming(-size * 0.07, { duration: 140, easing: Easing.out(Easing.quad) }),
+          withSpring(0, { damping: 9 }),
+        )
+        rot.value = withSequence(
+          withTiming(-5, { duration: 140 }),
+          withTiming(3, { duration: 120 }),
+          withSpring(0, { damping: 9 }),
+        )
+        sy.value = withDelay(
+          500,
+          withRepeat(
+            withSequence(
+              withTiming(1.02, { duration: 1200, easing: soft }),
+              withTiming(1, { duration: 1200, easing: soft }),
+            ),
+            -1,
+          ),
+        )
         break
       case 'skipped':
-        // Settles down slowly, then barely breathes.
-        y.value = withTiming(size * 0.015, { duration: 700, easing: soft })
-        sy.value = withSequence(withTiming(0.97, { duration: 700, easing: soft }), withRepeat(withSequence(withTiming(0.985, { duration: 2200, easing: soft }), withTiming(0.97, { duration: 2200, easing: soft })), -1))
+        // Settles down, then breathes slowly.
+        hy.value = withTiming(size * 0.02, { duration: 700, easing: soft })
+        sy.value = withSequence(
+          withTiming(0.96, { duration: 700, easing: soft }),
+          withRepeat(
+            withSequence(
+              withTiming(0.985, { duration: 2000, easing: soft }),
+              withTiming(0.96, { duration: 2000, easing: soft }),
+            ),
+            -1,
+          ),
+        )
         break
       case 'signing':
-        // Gentle sway while it waits for the wallet.
-        rot.value = withRepeat(withSequence(withTiming(-2.5, { duration: 900, easing: soft }), withTiming(2.5, { duration: 900, easing: soft })), -1, true)
+        // Sways and bobs while it waits for the wallet.
+        float(0.7, 3.5)
         break
     }
-  }, [mood, reduce, size, haptics, y, x, sx, sy, rot])
+  }, [shown, reduce, size, haptics, cycle, y, hy, x, sx, sy, rot])
 
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { translateY: y.value }, { rotate: `${rot.value}deg` }, { scaleX: sx.value }, { scaleY: sy.value }],
+    transform: [
+      { translateX: x.value },
+      { translateY: y.value + hy.value },
+      { rotate: `${rot.value}deg` },
+      { scaleX: sx.value },
+      { scaleY: sy.value },
+    ],
   }))
 
-  return (
-    <View accessibilityLabel={DAYO_LABEL[mood]} accessibilityRole="image" style={{ alignSelf: 'center', height: size, width: size }}>
-      <Animated.View style={[{ height: size, transformOrigin: 'bottom', width: size }, style]}>
-        <Animated.Image
-          entering={FadeIn.duration(160)}
-          exiting={FadeOut.duration(120)}
-          key={mood}
-          resizeMode="contain"
-          source={POSES[mood]}
-          style={{ height: size, position: 'absolute', width: size }}
-        />
-      </Animated.View>
+  const body = (
+    <Animated.View style={[{ height: size, transformOrigin: 'bottom', width: size }, style]}>
+      <Animated.Image
+        entering={FadeIn.duration(160)}
+        exiting={FadeOut.duration(120)}
+        key={shown}
+        resizeMode="contain"
+        source={POSES[shown]}
+        style={{ height: size, position: 'absolute', width: size }}
+      />
+    </Animated.View>
+  )
+  const box = { alignSelf: 'center' as const, height: size, width: size }
+  return tappable ? (
+    <Pressable
+      accessibilityHint="Tap to make Dayo jump"
+      accessibilityLabel={DAYO_LABEL[shown]}
+      accessibilityRole="image"
+      onPress={() => {
+        if (haptics) buzz('paid')
+        setTapped(tapped === 'paid' ? 'invested' : 'paid')
+      }}
+      style={box}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View accessibilityLabel={DAYO_LABEL[shown]} accessibilityRole="image" style={box}>
+      {body}
     </View>
   )
 }

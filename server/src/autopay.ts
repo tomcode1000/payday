@@ -4,7 +4,7 @@
 //
 //   price fair  -> keep share lands as USDC, invest share is swapped (Jupiter)
 //                  and the stock token is delivered to the freelancer's wallet
-//   price not   -> the whole payment lands as USDC; the normal "save?" push follows
+//   price not   -> the whole payment lands as USDC; the normal "invest?" push follows
 //
 // The freelancer signs nothing: the client signs one payment. The freelancer's
 // keys never leave their wallet, and Payday never holds funds.

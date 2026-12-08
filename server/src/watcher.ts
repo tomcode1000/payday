@@ -1,5 +1,5 @@
 // Watches registered wallets for incoming payments and sends the
-// "You got paid, save some?" push.
+// "You got paid, invest some?" push.
 
 import { getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token'
 import { PublicKey } from '@solana/web3.js'
@@ -138,7 +138,7 @@ export class Watcher {
   /**
    * A payment made through the freelancer's auto-invest link (v2). Trusted only if what
    * actually landed matches what the server built: the kept USDC, and at least the
-   * quoted minimum of the stock. Anything else falls back to the normal "save?" flow.
+   * quoted minimum of the stock. Anything else falls back to the normal "invest?" flow.
    */
   private async linkPayment(tx: ParsedTx, reg: Registration, usdcMint: string): Promise<boolean> {
     if (tx.err) return false

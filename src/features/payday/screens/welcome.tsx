@@ -7,8 +7,11 @@ import { View } from 'react-native'
 
 import { formatError } from '@/features/wallet/util/format-error'
 
-import { Dayo } from '../ui/dayo'
+import { Dayo, type DayoMood } from '../ui/dayo'
 import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
+
+// Dayo shows off his reactions on the first screen: calm, a payment arrives, it gets invested.
+const SHOWCASE: DayoMood[] = ['calm', 'paid', 'invested']
 
 const LINK_ALERT = { title: 'You got paid $500.', body: '$50 went into the S&P 500 on the way in, at a fair price.', buttons: ['Nothing to do'] }
 const TAP_ALERT = { title: 'You got paid $500.', body: 'Invest 10% ($50) in the S&P 500? Payday checks the price first.', buttons: ['Invest 10%', 'Invest 20%'] }
@@ -88,7 +91,7 @@ export function Welcome() {
       <View style={{ alignItems: 'center' }}>
         <Wordmark size={30} />
       </View>
-      <Dayo haptics={false} mood="calm" size={150} />
+      <Dayo cycle={SHOWCASE} haptics={false} size={150} />
       <View style={{ gap: 12 }}>
         <H1 align="center" style={{ fontSize: 34, lineHeight: 40 }}>
           {'Get paid.\nAlready invested.'}
@@ -105,7 +108,7 @@ export function Welcome() {
       </View>
       <View style={{ gap: 8 }}>
         <T align="center" size={14} weight="semibold">
-          Paid any other way, from any app or exchange:
+          Paid straight to your wallet, without your link:
         </T>
         <NotificationPreview alert={TAP_ALERT} />
         <T align="center" muted size={13}>

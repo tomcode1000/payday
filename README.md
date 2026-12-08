@@ -45,7 +45,7 @@ Every claim below links to evidence you can check yourself.
 | Mainnet buys from the notification (xStocks via Jupiter) | **Live**: real money, signed in your own wallet |
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in Judge mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
-| App screens: home, save (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
+| App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
 | Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
 | NFC tap-to-pay | 🚧 not built |
 
@@ -57,7 +57,7 @@ Buying them is also easy to get wrong. These tokens trade around the clock in po
 
 ## How it works
 
-Payday has one promise: **every payment saves a slice into US stocks, at a fair price.** It keeps it in two ways ([the plan](docs/plan.md)).
+Payday has one promise: **every payment invests a slice in US stocks, at a fair price.** It keeps it in two ways ([the plan](docs/plan.md)).
 
 ### Through your Payday link: zero taps
 
@@ -73,7 +73,7 @@ Payday has one promise: **every payment saves a slice into US stocks, at a fair 
 
 1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address.
 2. **Push.** *"You got paid $500 (₦725,250). Invest 10% ($50) in stocks?"* with Invest buttons on the notification.
-3. **Check, then sign.** Tap Save; Payday prices the buy with a real Jupiter quote against CoinGecko. Tap Buy and approve in your wallet through Mobile Wallet Adapter.
+3. **Check, then sign.** Tap Invest; Payday prices the buy with a real Jupiter quote against CoinGecko. Tap Buy and approve in your wallet through Mobile Wallet Adapter.
 
 ### The fair-price check (both ways)
 
@@ -82,7 +82,7 @@ Payday has one promise: **every payment saves a slice into US stocks, at a fair 
 - 25%+ off any real price, CoinGecko data over 10 minutes old, or price impact over 2%: **blocked**;
 - market shut: the move since the last close is **explained, never held against you** ([why](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen)).
 
-The **Skipped ledger** shows every payment, saved or not, and what the skipped money would be worth today at CoinGecko's price.
+The **Skipped ledger** shows every payment, invested or not, and what the skipped money would be worth today at CoinGecko's price.
 
 ## How the CoinGecko API is used
 
@@ -162,7 +162,7 @@ cd server && npm run e2e:paywith -- http://localhost:8787   # devnet: a client w
 
 ```
 src/core/        rules shared by app and server: fair price, market hours, split, payment detection
-src/app/         Expo Router screens: home, save, get-paid, settings
+src/app/         Expo Router screens: home, invest, get-paid, settings
 src/features/payday/  Payday app: server client, settings, wallet signing, notifications, screens
 src/features/    template features kept: wallet, cluster, settings shell
 server/src/      CoinGecko proxy, Jupiter, payment watcher, push, Judge mode, HTTP routes
