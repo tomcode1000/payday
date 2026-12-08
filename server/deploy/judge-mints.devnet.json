@@ -1,17 +1,17 @@
 {
   "cluster": "devnet",
-  "treasury": "Eujqb7662RmZUfX8nqVd5cFXWNdJqEnPmsyowg9C9YiD",
-  "testUsdcMint": "5n2zQKNE2aPT7Z5TuhZeTXVcSL5zcRsnPmzUjkC9uw38",
+  "treasury": "9X1mfkNLvYkFXx9J7BJgCMtQXBtdnrx56AwzE7ThQJen",
+  "testUsdcMint": "DrmAM6kcK9EtvexeHfnkRpHBwhVGQHPmuC5VF7AX7HjV",
   "testStocks": {
-    "sp500-xstock": "GcM6DGWr3nVDHT4cVHdNCnPQcjQmSp2pGRRAAJ98xTTg",
-    "nasdaq-xstock": "C4DyG3PDwqiFQhA8aaAvZfcQMsxdXq9sqdxMyYLoF6Rd",
-    "nvidia-xstock": "9254hHuEPrSV1wa4sFekYhnT5UgkKNUNio1ryiXAZoqb",
-    "apple-xstock": "5erczN6oR9asnGRP3kqNd1feZtYByRWyBZyy7abs8CLo",
-    "tesla-xstock": "DbY54ttYoXswEWD3uwazSaMCjNyc4Wt1BX6oKHafJh7G",
-    "microsoft-xstock": "8aEuT7Cnc9W4b92w8zJ5cipARUWesVj8XtoKTA3AKqLw",
-    "gold-xstock": "AxdaBGXmhWN5bXHbQrUzHkxcQvxBKPCqa24Cx21FncXC",
-    "broadcom-xstock": "4YBf8qovTstGwu7MYP7EhCKGVhHhVtrXJNBccNTorZgp",
-    "sandisk-corporation-xstock": "4nBtQwjRf82h4z6kQ8hmQ7AHodFE6HTcEiJZBeY6XT42"
+    "sp500-xstock": "qNNGfEqMzb8P2G7QQWhQL5AunKrNK3XDtHuM35KhhHH",
+    "nasdaq-xstock": "2dXr4MyvXAWBM314o7MoGvy4dZYurkGkGHMJDSdkJAnz",
+    "nvidia-xstock": "2SUn5KxWdKiYTfny1MPo4wsghdS4hHPkizPPk735Kj59",
+    "apple-xstock": "52hP4CT3vi2p5rhAXZLm33wnK6NaDGW8UyaWMSiP91Eo",
+    "tesla-xstock": "CZktR5jXPSdXeogmBjjiBqZ5Fq8X3TC9679hTdxYKEVJ",
+    "microsoft-xstock": "EzTDDz1Hhtux7WbzNYbDmsuExyRdM14eZDb3Q4X1AbWU",
+    "gold-xstock": "3dUTRVsGXporwDPXCseXMnMGJAc5RDB7eVB8DT6Huzg7",
+    "broadcom-xstock": "EkPBwjZGccAaBNcyEgHJmKtydu2jKPKwfjboKZehHpkq",
+    "sandisk-corporation-xstock": "3QQNH1DGxgrcyAxL27xFTsA9y3YqQSWJaWPA1DoC8XhF"
   },
-  "updatedAt": "2026-12-06T15:00:12.304Z"
+  "updatedAt": "2026-12-08T12:58:32.675Z"
 }
