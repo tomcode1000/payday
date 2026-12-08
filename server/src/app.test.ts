@@ -6,7 +6,7 @@ import { CoinGecko } from './coingecko'
 import { DailyLimiter, type JudgeConfig } from './judge'
 import { Jupiter } from './jupiter'
 import { Store } from './store'
-import { cgRoutes, fakeFetch, jupRoutes, SPY } from './test-helpers'
+import { BONK, cgRoutes, exactOutRoute, fakeFetch, jupRoutes, SPY, tokenPriceRoute, WSOL } from './test-helpers'
 
 const NOW = Date.parse('2026-12-07T15:00:00Z')
 const OWNER = Keypair.generate()
@@ -24,8 +24,8 @@ async function start(over: Partial<AppDeps> = {}, opts: { out?: string; impact?:
   const sent: Transaction[] = []
   const watched: string[] = []
   const d: AppDeps = {
-    cg: new CoinGecko({ fetch: fakeFetch(cgRoutes({ updatedAtSec: Math.floor((NOW - 60_000) / 1000) })).f, now: () => NOW }),
-    jup: new Jupiter(fakeFetch(jupRoutes(opts.out, opts.impact)).f),
+    cg: new CoinGecko({ fetch: fakeFetch([tokenPriceRoute({ [WSOL]: 200, [BONK]: 0.00002 }, Math.floor((NOW - 60_000) / 1000)), ...cgRoutes({ updatedAtSec: Math.floor((NOW - 60_000) / 1000) })]).f, now: () => NOW }),
+    jup: new Jupiter(fakeFetch([exactOutRoute({ inputMint: BONK, inAmount: '2510000000000000', maxIn: '2535100000000000' }), ...jupRoutes(opts.out, opts.impact)]).f),
     decimalsOf: async () => 8,
     now: () => NOW,
     store: new Store(null),
@@ -446,5 +446,73 @@ describe('payment pages (shareable https link)', () => {
     expect(res.headers.get('content-type')).toBe('image/png')
     expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(1000)
     expect((await call('GET', `/pay?to=${owner}&amount=5&cluster=devnet`)).body.icon).toMatch(/\/icon\.png$/)
+  })
+})
+
+describe('pay with any token (routes)', () => {
+  const client = Keypair.generate()
+  const acct = { account: client.publicKey.toBase58() }
+  const regAuto = (s: Awaited<ReturnType<typeof start>>) =>
+    s.d.store.upsert({ owner, cluster: 'devnet', pushToken: null, percentBps: 1000, minPayment: '0', currency: 'usd', basket: [{ stockId: SPY.id, weightBps: 10_000 }], autoInvest: true, updatedAtMs: 0 })
+
+  it('test mode: a link paid with devnet SOL at CoinGecko’s SOL price', async () => {
+    const s = await start()
+    regAuto(s)
+    const r = await s.call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&pay=${WSOL}`, acct)
+    expect(r.status).toBe(200)
+    expect(r.body.message).toMatch(/^Pay about 2\.5 SOL \(\$500 at a rate checked against CoinGecko\)/)
+    const tx = Transaction.from(Buffer.from(r.body.transaction, 'base64'))
+    expect(tx.instructions[0].programId.toBase58()).toBe('11111111111111111111111111111111')
+    expect(tx.instructions[0].data.readBigUInt64LE(4)).toBe(2_500_000_000n)
+    const ref = tx.instructions.flatMap((i) => i.keys.map((k) => k.pubkey.toBase58()))
+    expect(s.d.store.autopayFor(ref)?.paidWith).toMatchObject({ symbol: 'SOL', inAmount: '2500000000' })
+  })
+
+  it('pay=SOL is accepted as a shorthand; pay=USDC is the plain link', async () => {
+    const s = await start()
+    regAuto(s)
+    expect((await s.call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&pay=SOL`, acct)).body.message).toMatch(/SOL/)
+    expect((await s.call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&pay=USDC`, acct)).body.message).not.toMatch(/SOL/)
+  })
+
+  it('test mode refuses other tokens; junk tokens are a 400', async () => {
+    const s = await start()
+    regAuto(s)
+    expect((await s.call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&pay=${BONK}`, acct)).status).toBe(400)
+    expect((await s.call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&pay=nope`, acct)).status).toBe(400)
+  })
+
+  it('mainnet token payments need the mainnet tools', async () => {
+    const s = await start()
+    expect((await s.call('POST', `/pay?to=${owner}&amount=500&cluster=mainnet&pay=${BONK}`, acct)).status).toBe(503)
+  })
+
+  it('judge mode: simulate the client paying in SOL', async () => {
+    const s = await start()
+    regAuto(s)
+    const r = await s.call('POST', '/judge/link-pay', { owner, usdc: '500', pay: 'SOL' })
+    expect(r.status).toBe(200)
+    expect(r.body.decision).toBe('invest')
+    expect(r.body.paidWith).toEqual({ symbol: 'SOL', amount: '2500000000', decimals: 9, priceUsd: 200 })
+    expect(s.sent).toHaveLength(1)
+  })
+
+  it('the payment page offers USDC plus quick-pick tokens, each with its own link', async () => {
+    const s = await start()
+    regAuto(s)
+    const created = (await s.call('POST', '/invoice', { owner, cluster: 'devnet', amount: '500', note: '' })).body
+    const html = await (await fetch(`${s.base}/i/${created.id}`, { headers: { 'x-forwarded-proto': 'https' } })).text()
+    expect(html).toContain('aria-label="Pay with"')
+    expect(html).toContain('>USDC</button>')
+    expect(html).toContain('>SOL</button>')
+    expect(html).toContain(encodeURIComponent(`&pay=${WSOL}`))
+    expect(html).toContain('converted to exactly $500.00 in USDC in the same payment')
+  })
+
+  it('status reports the token a page was paid with', async () => {
+    const s = await start()
+    const created = (await s.call('POST', '/invoice', { owner, cluster: 'devnet', amount: '5', note: '' })).body
+    s.d.store.markInvoicePaid(created.id, { signature: 'S', atMs: 1, invested: false, paidWith: 'SOL' })
+    expect((await s.call('GET', `/invoice/status?id=${created.id}`)).body).toMatchObject({ paid: true, paidWith: 'SOL' })
   })
 })

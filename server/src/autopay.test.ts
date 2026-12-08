@@ -169,10 +169,10 @@ const SWAP_PROGRAM = Keypair.generate().publicKey.toBase58()
 const CB_PROGRAM = 'ComputeBudget111111111111111111111111111111'
 
 function mainnetFakes() {
-  const calls: { payer: string; dest: string }[] = []
+  const calls: { payer: string; dest?: string; wrapSol?: boolean }[] = []
   const jup: SwapSource = {
-    async swapInstructions(_q, payer, dest) {
-      calls.push({ payer, dest })
+    async swapInstructions(_q, payer, dest, opts) {
+      calls.push({ payer, dest, wrapSol: opts?.wrapSol })
       return {
         computeBudgetInstructions: [fakeJupIx(CB_PROGRAM, 2)],
         setupInstructions: [],
@@ -229,5 +229,234 @@ describe('recordOf', () => {
     const p = await planAutopay(deps(), OWNER, 'devnet', reg(), $500)
     const r = recordOf(p, REF, 7, { stockMint: cfg.testStocks[SPY.id], stockOut: 123n })
     expect(r).toMatchObject({ stockMint: cfg.testStocks[SPY.id].toBase58(), minStockOut: '123', stockOut: '123' })
+  })
+})
+
+// ---------- pay with any token ----------
+
+import { ComputeBudgetProgram, SystemProgram, Transaction as LegacyTx } from '@solana/web3.js'
+import {
+  buildMainnetPayWithTx,
+  dedupeAccountCreates,
+  fitsInOneTx,
+  mergeComputeBudget,
+  paymentMemo,
+} from './autopay'
+import type { ConversionPlan } from './convert'
+import { combinedTermsHash } from './convert'
+import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token'
+import { WSOL } from './test-helpers'
+
+const conv = (over: Partial<ConversionPlan> = {}): ConversionPlan => ({
+  cluster: 'mainnet',
+  mint: WSOL,
+  symbol: 'SOL',
+  decimals: 9,
+  usdcOut: $500,
+  inAmount: 2_510_000_000n,
+  maxIn: 2_535_100_000n,
+  priceUsd: 200,
+  result: { ok: true, costUsd: 502, maxCostUsd: 507, premium: 0.004, reasons: ['ok'] },
+  quote: { inputMint: WSOL, outputMint: 'x', inAmount: '2510000000', outAmount: '500000000', otherAmountThreshold: '2535100000', priceImpactPct: '0', slippageBps: 100, routePlan: [] },
+  termsHash: 'c'.repeat(64),
+  checkedAtMs: NOW,
+  ...over,
+})
+
+const cbIx = (tag: 2 | 3, v: number) => {
+  const data = Buffer.alloc(tag === 2 ? 5 : 9)
+  data[0] = tag
+  if (tag === 2) data.writeUInt32LE(v, 1)
+  else data.writeBigUInt64LE(BigInt(v), 1)
+  return { programId: ComputeBudgetProgram.programId.toBase58(), accounts: [], data: data.toString('base64') }
+}
+
+/** Fake Jupiter whose invest swap (the one with a destination) can be made huge. */
+function payWithFakes(investAccounts = 1) {
+  const calls: { payer: string; dest?: string; wrapSol?: boolean }[] = []
+  const jup: SwapSource = {
+    async swapInstructions(_q, payer, dest, opts) {
+      calls.push({ payer, dest, wrapSol: opts?.wrapSol })
+      const n = dest ? investAccounts : 1
+      return {
+        computeBudgetInstructions: [cbIx(2, dest ? 300_000 : 200_000), cbIx(3, dest ? 5_000 : 9_000)],
+        setupInstructions: [],
+        swapInstruction: {
+          programId: SWAP_PROGRAM,
+          accounts: Array.from({ length: n }, () => ({ pubkey: Keypair.generate().publicKey.toBase58(), isSigner: false, isWritable: true })),
+          data: Buffer.from([dest ? 9 : 8]).toString('base64'),
+        },
+        cleanupInstruction: null,
+        otherInstructions: [],
+        addressLookupTableAddresses: [],
+      }
+    },
+  }
+  return { jup, calls, tools: mainnetFakes().tools }
+}
+
+describe('client message when paying with another token', () => {
+  it('shows the token amount, the dollar value and where it goes', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    expect(clientMessage(p, conv())).toBe(
+      `Pay about 2.51 SOL ($500 at a rate checked against CoinGecko) to ${OWNER.slice(0, 4)}…${OWNER.slice(-4)}: they receive $450 in USDC and $50 in SP500 xStock.`,
+    )
+  })
+  it('not invested: received as USDC', async () => {
+    const p = await planAutopay(deps({ out: '6700000' }), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    expect(clientMessage(p, conv())).toMatch(/They receive it as USDC\.$/)
+  })
+})
+
+describe('paymentMemo', () => {
+  it('USDC payments keep the plain memo', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    expect(paymentMemo(p)).toBe(memoFor(p))
+  })
+  it('paid with a token: one memo binding the invest terms and the conversion terms', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const c = conv()
+    expect(paymentMemo(p, c)).toBe(`payday:paywith:v1:${combinedTermsHash(memoFor(p), c.termsHash)}`)
+  })
+})
+
+describe('mergeComputeBudget', () => {
+  it('one limit (the sum) and one price (the higher)', () => {
+    const out = mergeComputeBudget([[cbIx(2, 200_000), cbIx(3, 9_000)], [cbIx(2, 300_000), cbIx(3, 5_000)]])
+    expect(out).toHaveLength(2)
+    expect(out[0].data[0]).toBe(2)
+    expect(out[0].data.readUInt32LE(1)).toBe(500_000)
+    expect(out[1].data[0]).toBe(3)
+    expect(out[1].data.readBigUInt64LE(1)).toBe(9_000n)
+  })
+  it('caps the limit at 1.4M units', () => {
+    expect(mergeComputeBudget([[cbIx(2, 1_000_000)], [cbIx(2, 1_000_000)]])[0].data.readUInt32LE(1)).toBe(1_400_000)
+  })
+  it('ignores other programs', () => {
+    expect(mergeComputeBudget([[fakeJupIx(SWAP_PROGRAM, 2)]])).toEqual([])
+  })
+})
+
+describe('dedupeAccountCreates', () => {
+  it('drops a repeated idempotent account create, keeps everything else', () => {
+    const mint = Keypair.generate().publicKey
+    const ownerPk = new PublicKey(OWNER)
+    const create = () => createAssociatedTokenAccountIdempotentInstruction(CLIENT, getAssociatedTokenAddressSync(mint, ownerPk), ownerPk, mint)
+    const memo = SystemProgram.transfer({ fromPubkey: CLIENT, toPubkey: ownerPk, lamports: 1 })
+    expect(dedupeAccountCreates([create(), memo, create(), memo])).toHaveLength(3)
+  })
+})
+
+describe('buildMainnetAutopayTx paid with a token', () => {
+  it('converts first (SOL wrapped, into the client’s own USDC), then splits; one signer', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools, calls } = payWithFakes()
+    const tx = await buildMainnetAutopayTx(jup, tools, p, CLIENT, REF, conv())
+    expect(calls[0]).toEqual({ payer: CLIENT.toBase58(), dest: undefined, wrapSol: true })
+    expect(calls[1].dest).toBeDefined()
+    const keys = tx.message.staticAccountKeys
+    const progOf = (i: number) => keys[tx.message.compiledInstructions[i].programIdIndex].toBase58()
+    const progs = tx.message.compiledInstructions.map((_, i) => progOf(i))
+    expect(progs.filter((p) => p === ComputeBudgetProgram.programId.toBase58())).toHaveLength(2) // merged: one limit + one price
+    const swaps = tx.message.compiledInstructions.filter((ix) => keys[ix.programIdIndex].toBase58() === SWAP_PROGRAM)
+    expect(swaps.map((s) => s.data[0])).toEqual([8, 9]) // conversion before invest
+    expect(progs.filter((p) => p === MEMO_PROGRAM_ID)).toHaveLength(1)
+    expect(keys.map((k) => k.toBase58())).toContain(REF.toBase58())
+    expect(tx.message.header.numRequiredSignatures).toBe(1)
+  })
+  it('a non-SOL token is not wrapped', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools, calls } = payWithFakes()
+    await buildMainnetAutopayTx(jup, tools, p, CLIENT, REF, conv({ mint: Keypair.generate().publicKey.toBase58(), symbol: 'BONK' }))
+    expect(calls[0].wrapSol).toBe(false)
+  })
+  it('not invested: only the conversion swap', async () => {
+    const p = await planAutopay(deps({ out: '6700000' }), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools, calls } = payWithFakes()
+    await buildMainnetAutopayTx(jup, tools, p, CLIENT, REF, conv())
+    expect(calls).toHaveLength(1)
+  })
+})
+
+describe('buildMainnetPayWithTx', () => {
+  it('uses the best route when everything fits', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools } = payWithFakes()
+    const sizes: number[] = []
+    const r = await buildMainnetPayWithTx(jup, tools, async (m) => (sizes.push(m), conv()), p, CLIENT, REF)
+    expect(sizes).toEqual([20])
+    expect(r.plan.decision).toBe('invest')
+    expect(fitsInOneTx(r.tx)).toBe(true)
+  })
+  it('too big to invest too: still converts, lands all as USDC, and says why', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools, calls } = payWithFakes(40) // invest swap needs 40 extra accounts: cannot fit
+    const sizes: number[] = []
+    const r = await buildMainnetPayWithTx(jup, tools, async (m) => (sizes.push(m), conv()), p, CLIENT, REF)
+    expect(sizes).toEqual([20, 12])
+    expect(r.plan).toMatchObject({ decision: 'unavailable', invest: 0n, keep: $500 })
+    expect(r.plan.reasons[0]).toMatch(/did not fit/)
+    expect(calls.at(-1)?.dest).toBeUndefined() // last build: conversion only
+    expect(fitsInOneTx(r.tx)).toBe(true)
+  })
+  it('never builds a conversion that failed its price check', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools, calls } = payWithFakes()
+    const bad = conv({ result: { ok: false, costUsd: 520, maxCostUsd: 530, premium: 0.04, reasons: ['Converting would cost 4.00% more than CoinGecko’s price.'] } })
+    await expect(buildMainnetPayWithTx(jup, tools, async () => bad, p, CLIENT, REF)).rejects.toThrow(/4.00% more.*Pay with USDC/)
+    expect(calls).toHaveLength(0)
+  })
+  it('a smaller route that passes the check is used when the best one fails it', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools } = payWithFakes()
+    const bad = conv({ result: { ok: false, costUsd: null, maxCostUsd: null, premium: null, reasons: ['x'] } })
+    const r = await buildMainnetPayWithTx(jup, tools, async (m) => (m === 20 ? bad : conv()), p, CLIENT, REF)
+    expect(r.plan.decision).toBe('invest')
+  })
+})
+
+describe('buildDevnetAutopayTx paid with devnet SOL', () => {
+  const devConv = conv({ cluster: 'devnet', inAmount: 2_500_000_000n, maxIn: 2_500_000_000n, quote: undefined })
+  it('client sends SOL to the treasury; the treasury pays the USDC; the stock is minted', async () => {
+    const p = await planAutopay(deps(), OWNER, 'devnet', reg(), $500)
+    const { tx, stockOut } = buildDevnetAutopayTx(cfg, p, CLIENT, REF, BH, devConv)
+    const sol = tx.instructions[0]
+    expect(sol.programId.equals(SystemProgram.programId)).toBe(true)
+    expect(sol.keys[0].pubkey.equals(CLIENT)).toBe(true)
+    expect(sol.keys[1].pubkey.equals(treasury.publicKey)).toBe(true)
+    expect(sol.data.readBigUInt64LE(4)).toBe(2_500_000_000n)
+    const transfers = tx.instructions.filter((i) => i.programId.equals(TOKEN_PROGRAM_ID) && i.data[0] === 12)
+    expect(transfers).toHaveLength(1) // only the kept USDC, from the treasury; no client USDC needed
+    expect(transfers[0].keys[3].pubkey.equals(treasury.publicKey)).toBe(true)
+    expect(transfers[0].data.readBigUInt64LE(1)).toBe(450_000_000n)
+    expect(transfers[0].keys.some((k) => k.pubkey.equals(REF))).toBe(true)
+    expect(stockOut > 0n).toBe(true)
+    const memos = tx.instructions.filter((i) => i.programId.toBase58() === MEMO_PROGRAM_ID)
+    expect(memos).toHaveLength(1)
+    expect(memos[0].data.toString()).toBe(paymentMemo(p, devConv))
+  })
+  it('the client signs only their SOL transfer', async () => {
+    const p = await planAutopay(deps(), OWNER, 'devnet', reg(), $500)
+    const { tx } = buildDevnetAutopayTx(cfg, p, CLIENT, REF, BH, devConv)
+    const back = LegacyTx.from(tx.serialize({ requireAllSignatures: false }))
+    expect(back.signatures.map((s) => s.publicKey.toBase58()).sort()).toEqual([CLIENT.toBase58(), treasury.publicKey.toBase58()].sort())
+  })
+  it('simulated client (treasury) sends no SOL to itself', async () => {
+    const p = await planAutopay(deps(), OWNER, 'devnet', reg(), $500)
+    const { tx } = buildDevnetAutopayTx(cfg, p, treasury.publicKey, REF, BH, devConv)
+    expect(tx.instructions.some((i) => i.programId.equals(SystemProgram.programId))).toBe(false)
+    expect(tx.verifySignatures(true)).toBe(true)
+  })
+  it('test mode converts SOL only', async () => {
+    const p = await planAutopay(deps(), OWNER, 'devnet', reg(), $500)
+    expect(() => buildDevnetAutopayTx(cfg, p, CLIENT, REF, BH, conv({ mint: Keypair.generate().publicKey.toBase58() }))).toThrow(/SOL only/)
+  })
+})
+
+describe('recordOf paid with a token', () => {
+  it('remembers the token, the amounts and the memo', async () => {
+    const p = await planAutopay(deps(), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const r = recordOf(p, REF, 7, undefined, conv())
+    expect(r.paidWith).toEqual({ mint: WSOL, symbol: 'SOL', inAmount: '2510000000', maxIn: '2535100000', termsHash: 'c'.repeat(64), memo: paymentMemo(p, conv()) })
   })
 })

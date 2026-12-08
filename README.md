@@ -1,6 +1,6 @@
 # Payday
 
-**Get paid. Already invested.** A freelancer shares a Payday link. When the client pays, one Solana transaction sends 90% to the freelancer as USDC and 10% into a US stock token such as the S&P 500, straight to their wallet, but only if CoinGecko says the price is fair at that second. The freelancer taps nothing. Paid some other way? A notification offers the same in two taps.
+**Get paid. Already invested.** A freelancer shares a Payday link. When the client pays, one Solana transaction sends 90% to the freelancer as USDC and 10% into a US stock token such as the S&P 500, straight to their wallet, but only if CoinGecko says the price is fair at that second. The freelancer taps nothing, and the client can pay with whatever token they hold (SOL, BONK, JUP or USDC): it is converted in the same transaction, at a rate checked against CoinGecko. Paid some other way? A notification offers the same in two taps.
 
 A native Android app for Solana Seeker (and any Android phone), built for [Long Tail: a CoinGecko API Hackathon on Solana](https://superteam.fun/earn/hackathon/long-tail), Seeker Mobile Apps track.
 
@@ -22,6 +22,9 @@ Every claim below links to evidence you can check yourself.
 |---|---|
 | One client payment arrives already invested, and it works on mainnet | A $100 link payment to a brand-new address, **simulated on Solana mainnet** (nothing signed or sent): the freelancer ends with **$90 USDC + 0.0137 SPYx**, above Jupiter's quoted minimum. [Saved run](docs/runs/2026-12-08-autopay-mainnet-simulation.json) · [code](server/src/autopay.ts) |
 | It runs end to end today (judge mode) | A real devnet link payment: 450 test USDC + 0.069 test SPYx landed, the memo `payday:auto:v1:<terms hash>` read back from the chain, and the watcher logged it as invested. [Explorer](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet) · [saved run](docs/runs/2026-12-08-autopay-devnet-link-payment.json) |
+| Clients can pay with any token they hold, and it still works on mainnet | The same link, paid with **SOL, BONK or JUP**: one mainnet transaction converts the token to exactly the payment (Jupiter ExactOut), then splits it. Simulated on Solana mainnet, nothing signed or sent: the freelancer ends with exactly the USDC share plus the stock above Jupiter's minimum (up to 1190 of 1232 bytes). [SOL $500](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-sol.json) · [BONK $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-bonk.json) · [JUP $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-jup.json) · [code](server/src/convert.ts) |
+| A client paid with SOL end to end (test mode) | A separate client wallet paid a $10 link with **0.1702 devnet SOL**, priced at CoinGecko's live SOL price; the freelancer got 9 test USDC + test SPYx; one memo `payday:paywith:v1:<hash>` binds the conversion and the invest terms; the watcher logged it. [Explorer](https://explorer.solana.com/tx/5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m?cluster=devnet) · [saved run](docs/runs/2026-12-08-paywith-devnet-e2e.json) |
+| The client is never charged a bad conversion rate | Before converting, the swap rate is checked against CoinGecko's price for that token: over 2% worse, stale data, high price impact or no CoinGecko price, and the conversion is refused (the wallet says why). [Rules](src/core/pay-with.ts) · [tests](src/core/pay-with.test.ts) |
 | Money is only invested when the price is fair | The server re-runs the CoinGecko check when the client opens the link; anything but a clean "buy" lands the whole payment as USDC. "Invested" is only claimed if the kept USDC and at least the quoted stock actually landed. [Tests](server/src/autopay.test.ts) · [watcher tests](server/src/watcher.test.ts) |
 | Payday catches overpriced buys that other wallets would sign | Live run on 6 Dec 2026 over the 25 biggest tokenized stocks: **7 would have overcharged a $50 buyer**. STRCX was 12.4% over CoinGecko's price; **SNDKX routed through a pool at $842 a token when the real price was about $100 (8×)**; TQQQX was 2.1×. [Saved run](docs/runs/2026-12-06-live-fair-price-sweep.json) · [write-up](docs/eval.md#1-live-check-quotes-compared-with-coingeckos-price-at-the-same-moment) |
 | Every rule is measured, including one we dropped | 90 days of CoinGecko hourly data over 16,202 closed-market hours showed "wait for Monday" **loses 1.9% on average**, so we removed it. [Eval](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen) · [raw CoinGecko data](eval/data/) · [results JSON](docs/assets/eval-results.json) |
@@ -38,6 +41,7 @@ Every claim below links to evidence you can check yourself.
 | CoinGecko prices, tokenized-stock list, local currency, history | **Live** (CoinGecko API) |
 | Fair-price check against real Jupiter quotes | **Live** (Solana mainnet quotes) |
 | Link payments that invest on the way in (Solana Pay transaction requests) | **Devnet: live** in judge mode. **Mainnet: built and simulated** against live mainnet state; not yet run with real money |
+| Paying a link with another token (SOL, BONK, JUP, WIF, JTO or any token CoinGecko prices) | **Mainnet: built and simulated** (SOL, BONK, JUP). **Devnet: live** with devnet SOL, converted at CoinGecko's live SOL price (test mode has no swap venue) |
 | Mainnet buys from the notification (xStocks via Jupiter) | **Live**: real money, signed in your own wallet |
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in Judge mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
@@ -62,6 +66,7 @@ Payday has one promise: **every payment saves a slice into US stocks, at a fair 
    - **fair:** one transaction pays 90% to you as USDC and swaps 10% through Jupiter into the stock, delivered to your wallet (the stock's Token-2022 account is created in the same transaction);
    - **not fair** (premium, thin pool, stale data, check down): the whole payment lands as USDC.
    The client's wallet shows exactly that before they sign: *"Pay $500 to 9X1m…: $450 in USDC and $50 into SP500 xStock for them, at a price checked against CoinGecko."*
+   **No USDC? Pay with any token.** On the payment page the client picks SOL, BONK, JUP, WIF or JTO (any Solana token CoinGecko prices works). The same transaction first swaps it into exactly the payment through Jupiter, then splits it as above. Payday checks the swap rate against CoinGecko's price for that token first and refuses anything over 2% worse. The wallet shows: *"Pay about 8.53 SOL ($500 at a rate checked against CoinGecko) to 9X1m…: they receive $450 in USDC and $50 in SP500 xStock."*
 3. **You get the news.** *"You got paid $500. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do."* You sign nothing; Payday never holds the money.
 
 ### Any other payment: two taps
@@ -92,6 +97,7 @@ All calls go through [`server/src/coingecko.ts`](server/src/coingecko.ts), with 
 | `/coins/{id}/market_chart` | Hourly and daily history for charts and the evals |
 | `/simple/price?ids=usd-coin&vs_currencies=<fiat>` | Your balance and payments in local currency (40+ currencies, such as NGN) |
 | `/simple/supported_vs_currencies` | The currency picker |
+| `/simple/token_price/solana?contract_addresses=` | The reference price of whatever token a client pays with (SOL, BONK, JUP, any long-tail token), so a conversion is never done at a bad rate |
 
 Data by [CoinGecko](https://www.coingecko.com/en/api).
 
@@ -99,13 +105,13 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
-- **Seeker Genesis Token** check ("Seeker verified" badge) and `.skr` domain display, from the template's Solana Mobile packages.
 - Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Save buttons that open the save screen). NFC tap-to-pay is 🚧 not built.
 
 ## How Solana is used
 
 - **Payments in:** the server subscribes to the wallet's USDC account on Solana and reads each transaction's balance changes ([`payment-detect.ts`](src/core/payment-detect.ts)).
 - **Auto-invest links:** Solana Pay **transaction requests** (`GET`/`POST /pay`). The server composes one v0 transaction: the USDC transfer to the freelancer (carrying a Solana Pay reference key), Jupiter `swap-instructions` with the freelancer's Token-2022 account as destination, and a Memo. The client is the only signer. ([`autopay.ts`](server/src/autopay.ts))
+- **Paying with another token:** a Jupiter **ExactOut** swap (the client's token in, exactly the payment out in USDC) goes first in the same transaction. Two swaps must fit in Solana's 1232-byte limit, so Payday merges their compute budgets, drops duplicate account creations, writes one memo instead of two, and tries a smaller route if needed. If no route leaves room for the invest swap too, the token is still converted and the whole payment lands as USDC.
 - **Buys from the notification:** Jupiter quotes and swap transactions into xStocks on mainnet, signed by the user's wallet.
 - **Proof:** every investment carries a Memo with the hash of the checked terms; the watcher matches link payments by their reference key and checks the balances that actually landed.
 
@@ -115,7 +121,8 @@ For judges who want to try everything with a test wallet and no money:
 
 1. The app starts in **Test mode** on Solana devnet (Settings → Network → Test mode). Every screen shows a "Test mode" label.
 2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
-3. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10% ($50) into stocks? Payday checks the price first."*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
+3. **Pay with SOL instead of USDC:** tap **Simulate the client paying in SOL** to see the SOL amount at CoinGecko's live price. To see SOL actually move, share the payment page, pick **SOL**, and pay from a second devnet wallet (free devnet SOL at [faucet.solana.com](https://faucet.solana.com)).
+4. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Save 10% ($50) into stocks? Payday checks the price first."*, tap **Save**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.
 
 Either way the price decision uses live CoinGecko and Jupiter mainnet data; only settlement uses test tokens.
 
@@ -147,6 +154,8 @@ npx tsc --noEmit             # typecheck
 cd server && npm run eval    # re-run the evals from saved CoinGecko data
 cd server && npm run sweep   # live price check of the top stocks right now
 cd server && npm run simulate:link 100   # mainnet simulation of a $100 link payment (moves no money)
+cd server && npm run simulate:link -- 100 BONK   # the same, paid with BONK (or SOL, JUP, any mint)
+cd server && npm run e2e:paywith -- http://localhost:8787   # devnet: a client wallet pays a link with SOL
 ```
 
 ## Project layout
@@ -168,6 +177,7 @@ docs/            eval write-up, testing guide, saved live runs, test summary
 - CoinGecko prices a stock token across all the venues it trades on, not the share on the US exchange.
 - A transaction request cannot ask the payer for an amount, so an auto-invest link carries one. On mainnet the client pays the network fee and, the first time only, about 0.002 SOL of rent for the freelancer's stock account.
 - Auto-invest links buy the heaviest stock in the freelancer's basket.
+- Paying with another token: the client signs for the quoted amount plus up to 1% slippage; the freelancer always gets exactly the payment. Test mode converts devnet SOL only, at CoinGecko's price, because devnet has no real markets.
 
 ## License
 

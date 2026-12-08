@@ -1,0 +1,58 @@
+{
+  "what": "A client pays a Payday link with devnet SOL (test mode): priced at CoinGecko’s live SOL price, one transaction, recorded by the watcher",
+  "ranAt": "2026-12-08T15:42:08.970Z",
+  "cluster": "devnet",
+  "server": "local Payday server (judge mode)",
+  "freelancer": "8zpAWjytbPXo7L5eptqmEMUo8uXobbK1VRPT5o9wUmYG",
+  "client": "EmF8mNb4WrL1SfiVnw3vDSg524kJ48nwNvmYFT69y2vp",
+  "amountUsd": 10,
+  "walletLabel": {
+    "label": "Payday",
+    "icon": "http://localhost:8793/icon.png"
+  },
+  "walletMessage": "Pay about 0.1702 SOL ($10 at a rate checked against CoinGecko) to 8zpA…UmYG: they receive $9 in USDC and $1 in SP500 xStock.",
+  "signature": "5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m",
+  "explorer": "https://explorer.solana.com/tx/5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m?cluster=devnet",
+  "clientSolSpentLamports": 170183799,
+  "memoLog": "Program log: Memo (len 82): \"payday:paywith:v1:b1b3cf13b948cd3dc92713b2ac32e3615fc3821833cd525c08f6cf3fb71b766a\"",
+  "freelancerTokenBalancesAfter": [
+    {
+      "mint": "2vNErveUCdWqaHMovYfMixFgfJMrci6rDixoCTmH74tg",
+      "amount": "0.00138592"
+    },
+    {
+      "mint": "C2EdR5jRKVGYuZRwFRt3zTzNd9xjcU3uqNGtE5ZiKBw7",
+      "amount": "9"
+    }
+  ],
+  "watcherEvents": [
+    {
+      "kind": "save",
+      "owner": "8zpAWjytbPXo7L5eptqmEMUo8uXobbK1VRPT5o9wUmYG",
+      "cluster": "devnet",
+      "signature": "5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m",
+      "amount": "1000000",
+      "detail": {
+        "stockId": "sp500-xstock",
+        "termsHash": "0be0c31d7351243e75321df4f0ebdb45ad8ba3bbca10bcf5afd9c718d013746a",
+        "from": "5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m",
+        "auto": true,
+        "stockOut": "138592",
+        "paidWith": "SOL"
+      },
+      "atMs": 1796744527030
+    },
+    {
+      "kind": "payment",
+      "owner": "8zpAWjytbPXo7L5eptqmEMUo8uXobbK1VRPT5o9wUmYG",
+      "cluster": "devnet",
+      "signature": "5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m",
+      "amount": "10000000",
+      "detail": {
+        "via": "link",
+        "save": "1000000"
+      },
+      "atMs": 1796744527023
+    }
+  ]
+}

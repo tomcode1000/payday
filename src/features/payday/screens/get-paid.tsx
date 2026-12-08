@@ -12,6 +12,7 @@ import QRCode from 'react-native-qrcode-svg'
 
 import { autopayLink } from '@/core/autopay'
 import { fromBaseUnits } from '@/core/money'
+import { formatTokenAmount } from '@/core/pay-with'
 import { buildTransferRequest } from '@/core/solana-pay'
 import { formatError } from '@/features/wallet/util/format-error'
 
@@ -105,16 +106,20 @@ export function GetPaid() {
     }
   }
 
-  async function simulate() {
+  async function simulate(pay?: 'SOL') {
     setPaying(true)
     setNote(null)
     try {
       if (s.autoInvest) {
-        const r = await api.judgeLinkPay(owner!, amt || '500')
+        const r = await api.judgeLinkPay(owner!, amt || '500', pay)
+        // The demo client is Payday's test wallet, so its SOL stays put; a real client's wallet sends it.
+        const via = r.paidWith
+          ? ` Priced at ${formatTokenAmount(BigInt(r.paidWith.amount), r.paidWith.decimals)} ${r.paidWith.symbol} at CoinGecko's live price. To see SOL move, pay your payment page from a second devnet wallet.`
+          : ''
         setNote(
           r.decision === 'invest'
-            ? `Paid through your link: ${usd(r.keep)} landed as USDC and ${usd(r.invest)} went into ${r.check?.stock.name ?? 'the stock'}. Your notification arrives in a few seconds.`
-            : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC. Watch for the save prompt.`,
+            ? `Paid through your link: ${usd(r.keep)} landed as USDC and ${usd(r.invest)} went into ${r.check?.stock.name ?? 'the stock'}.${via} Your notification arrives in a few seconds.`
+            : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC.${via} Watch for the save prompt.`,
         )
       } else {
         await api.judgePay(owner!, amt || '500')
@@ -204,7 +209,7 @@ export function GetPaid() {
 
       {linkReady ? (
         <View style={{ gap: 8 }}>
-          <T weight="semibold">What it's for (optional)</T>
+          <T weight="semibold">What it&apos;s for (optional)</T>
           <TextInput
             accessibilityLabel="What the payment is for"
             maxLength={80}
@@ -230,6 +235,9 @@ export function GetPaid() {
 
       {mode === 'judge' ? (
         <Btn busy={paying} icon="send" label={s.autoInvest ? 'Simulate the client paying through your link' : 'Simulate the client paying'} onPress={() => void simulate()} />
+      ) : null}
+      {mode === 'judge' && s.autoInvest ? (
+        <Btn busy={paying} icon="swap-horizontal" kind="soft" label="Simulate the client paying in SOL" onPress={() => void simulate('SOL')} />
       ) : null}
       {note ? (
         <T align="center" size={13}>

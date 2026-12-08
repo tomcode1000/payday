@@ -153,6 +153,26 @@ export class CoinGecko {
     return out
   }
 
+  /**
+   * USD price of Solana tokens by mint address (CoinGecko's on-chain token prices), for
+   * long-tail tokens a client pays with. Unknown mints are simply missing from the map.
+   */
+  async tokenPrices(mints: string[]): Promise<Map<string, Spot>> {
+    const q = [...new Set(mints)].sort().join(',')
+    const data = await this.get<Record<string, { usd?: number; last_updated_at?: number }>>(
+      `/simple/token_price/solana?contract_addresses=${encodeURIComponent(q)}&vs_currencies=usd&include_last_updated_at=true`,
+      30_000,
+    )
+    // Keys come back as sent; match case-insensitively to be safe.
+    const byLower = new Map(Object.entries(data).map(([k, v]) => [k.toLowerCase(), v]))
+    const out = new Map<string, Spot>()
+    for (const m of mints) {
+      const v = byLower.get(m.toLowerCase())
+      if (v && typeof v.usd === 'number' && typeof v.last_updated_at === 'number') out.set(m, { usd: v.usd, updatedAtMs: v.last_updated_at * 1000 })
+    }
+    return out
+  }
+
   /** Price at (or just before) a past moment, e.g. the last US market close. */
   async priceAt(id: string, atMs: number): Promise<number | null> {
     const from = Math.floor((atMs - 3 * 3600_000) / 1000)

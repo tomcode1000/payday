@@ -394,3 +394,34 @@ describe('Watcher: payment pages', () => {
     expect(store.getInvoice('AbCdEfGh12')?.paid).toBeUndefined()
   })
 })
+
+describe('Watcher: paid with another token', () => {
+  it('the push and the payment page say which token the client paid with', async () => {
+    const STOCK = Keypair.generate().publicKey.toBase58()
+    const REF = Keypair.generate().publicKey.toBase58()
+    const { chain, w, store, sent } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    store.putInvoice({ id: 'AbCdEfGh12', owner: OWNER, cluster: 'mainnet', amount: '500', note: '', createdAtMs: 1 })
+    store.putAutopay({
+      reference: REF, owner: OWNER, cluster: 'mainnet', total: '500000000', invest: '50000000', keep: '450000000',
+      stockId: 'sp500-xstock', stockName: 'SP500 xStock', stockMint: STOCK, minStockOut: '6800000', decision: 'invest', invoiceId: 'AbCdEfGh12', atMs: 1,
+      paidWith: { mint: 'So11111111111111111111111111111111111111112', symbol: 'SOL', inAmount: '2510000000', maxIn: '2535100000', termsHash: 'c'.repeat(64), memo: 'payday:paywith:v1:x' },
+    })
+    chain.sigs.unshift('P2')
+    chain.txs.set('P2', {
+      signature: 'P2',
+      blockTime: 1,
+      err: null,
+      accountKeys: [{ pubkey: CLIENT, signer: true }, { pubkey: REF, signer: false }],
+      preTokenBalances: [],
+      postTokenBalances: [
+        { accountIndex: 3, mint: USDC, owner: OWNER, uiTokenAmount: { amount: '450000000', decimals: 6 } },
+        { accountIndex: 4, mint: STOCK, owner: OWNER, uiTokenAmount: { amount: '6850000', decimals: 8 } },
+      ],
+    })
+    await w.scan(OWNER, 'mainnet')
+    expect(store.getInvoice('AbCdEfGh12')?.paid).toMatchObject({ invested: true, paidWith: 'SOL' })
+    expect(sent.at(-1)?.body).toBe('Your client paid in SOL. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do.')
+    expect(store.events(OWNER, 'mainnet').find((e) => e.kind === 'save')?.detail).toMatchObject({ paidWith: 'SOL', auto: true })
+  })
+})

@@ -72,3 +72,23 @@ describe('renderInvoicePage', () => {
     expect(await renderInvoicePage({ invoice: inv(), link, investBps: null, stockName: 'x' })).toContain('name="robots" content="noindex"')
   })
 })
+
+describe('renderInvoicePage: pay with', () => {
+  const other = { symbol: 'SOL', link: autopayLink({ server: 'https://payday.example.io', owner: OWNER, cluster: 'mainnet', amount: '500', invoice: 'AbCdEfGh12', pay: 'So11111111111111111111111111111111111111112' }) }
+  it('one QR code per option; only the first (USDC) is shown at first', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, payWith: [other], investBps: 1000, stockName: 'x' })
+    expect(html.match(/<div class="code/g)).toHaveLength(2)
+    expect(html).toContain('<div class="code" data-i="0">')
+    expect(html).toContain('<div class="code hidden" data-i="1">')
+    expect(html).toContain('class="chip on" data-i="0">USDC<')
+  })
+  it('no picker when there is only USDC', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, investBps: 1000, stockName: 'x' })
+    expect(html).not.toContain('aria-label="Pay with"')
+    expect(html).not.toContain('id="convert"')
+  })
+  it('token names are escaped', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, payWith: [{ symbol: '<b>X</b>', link }], investBps: null, stockName: 'x' })
+    expect(html).toContain('&lt;b&gt;X&lt;/b&gt;')
+  })
+})

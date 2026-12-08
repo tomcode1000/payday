@@ -13,12 +13,15 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
   createMintToCheckedInstruction,
   createTransferCheckedInstruction,
+  ASSOCIATED_TOKEN_PROGRAM_ID,
   getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token'
 import { createMemoInstruction } from '@solana/spl-memo'
 import {
+  ComputeBudgetProgram,
   PublicKey,
+  SystemProgram,
   Transaction,
   TransactionInstruction,
   TransactionMessage,
@@ -27,6 +30,8 @@ import {
 } from '@solana/web3.js'
 import { autopayMemo, splitPayment } from '../../src/core/autopay'
 import { fromBaseUnits } from '../../src/core/money'
+import { conversionMemo, formatTokenAmount, WSOL_MINT } from '../../src/core/pay-with'
+import { combinedTermsHash, ConvertError, type ConversionPlan } from './convert'
 import { runCheck, type CheckDeps, type CheckResult } from './check'
 import { stockAmountFor, TEST_STOCK_DECIMALS, TEST_USDC_DECIMALS, type JudgeConfig } from './judge'
 import { USDC_MINT, type JupIx, type JupSwapInstructions } from './jupiter'
@@ -77,11 +82,36 @@ export async function planAutopay(deps: CheckDeps, owner: string, cluster: Clust
 }
 
 /** What the client's wallet shows before they approve. */
-export function clientMessage(plan: AutopayPlan): string {
+export function clientMessage(plan: AutopayPlan, convert?: ConversionPlan): string {
   const usd = (v: bigint) => `$${fromBaseUnits(v, 6)}`
   const to = `${plan.owner.slice(0, 4)}…${plan.owner.slice(-4)}`
+  if (convert) {
+    const pay = `Pay about ${formatTokenAmount(convert.inAmount, convert.decimals)} ${convert.symbol} (${usd(plan.total)} at a rate checked against CoinGecko) to ${to}`
+    if (plan.decision !== 'invest' || !plan.check) return `${pay}. They receive it as USDC.`
+    return `${pay}: they receive ${usd(plan.keep)} in USDC and ${usd(plan.invest)} in ${plan.check.stock.name}.`
+  }
   if (plan.decision !== 'invest' || !plan.check) return `Pay ${usd(plan.total)} USDC to ${to}.`
   return `Pay ${usd(plan.total)} to ${to}: ${usd(plan.keep)} in USDC and ${usd(plan.invest)} into ${plan.check.stock.name} for them, at a price checked against CoinGecko.`
+}
+
+/**
+ * The one memo a link payment carries. Paid with another token, a single hash covers both
+ * the invest terms and the conversion terms (one memo instead of two keeps the transaction small).
+ */
+export function paymentMemo(plan: AutopayPlan, convert?: ConversionPlan): string {
+  return convert ? conversionMemo(combinedTermsHash(memoFor(plan), convert.termsHash)) : memoFor(plan)
+}
+
+/** Both swaps may create the same token account; the same idempotent create twice is wasted bytes. */
+export function dedupeAccountCreates(ixs: TransactionInstruction[]): TransactionInstruction[] {
+  const seen = new Set<string>()
+  return ixs.filter((ix) => {
+    if (!ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID) || ix.data.length !== 1 || ix.data[0] !== 1) return true
+    const k = ix.keys.map((a) => a.pubkey.toBase58()).join(',')
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
 }
 
 export function memoFor(plan: AutopayPlan): string {
@@ -112,13 +142,24 @@ export interface DevnetAutopayTx {
  * `client` signs the USDC transfers; when the client is the treasury (simulated client)
  * the transaction is fully signed here.
  */
-export function buildDevnetAutopayTx(cfg: JudgeConfig, plan: AutopayPlan, client: PublicKey, reference: PublicKey, blockhash: string): DevnetAutopayTx {
+export function buildDevnetAutopayTx(
+  cfg: JudgeConfig,
+  plan: AutopayPlan,
+  client: PublicKey,
+  reference: PublicKey,
+  blockhash: string,
+  convert?: ConversionPlan,
+): DevnetAutopayTx {
   const owner = new PublicKey(plan.owner)
   const t = cfg.treasury.publicKey
   const usdc = cfg.testUsdcMint
   const tx = new Transaction({ feePayer: t, recentBlockhash: blockhash })
+  if (convert && convert.mint !== WSOL_MINT) throw new Error('Test mode converts devnet SOL only.')
+  // Paying with devnet SOL: the client sends SOL to the treasury, which pays the freelancer in test USDC.
+  if (convert && !client.equals(t)) tx.add(SystemProgram.transfer({ fromPubkey: client, toPubkey: t, lamports: convert.inAmount }))
+  const usdcFrom = convert ? t : client
   tx.add(createAssociatedTokenAccountIdempotentInstruction(t, ata(usdc, owner), owner, usdc))
-  tx.add(keepTransfer(usdc, TEST_USDC_DECIMALS, client, owner, plan.keep, reference))
+  tx.add(keepTransfer(usdc, TEST_USDC_DECIMALS, usdcFrom, owner, plan.keep, reference))
   let stockOut = 0n
   if (plan.decision === 'invest' && plan.check) {
     const mint = cfg.testStocks[plan.stockId]
@@ -126,13 +167,13 @@ export function buildDevnetAutopayTx(cfg: JudgeConfig, plan: AutopayPlan, client
     if (plan.check.spotUsd == null) throw new Error('No CoinGecko price.')
     stockOut = stockAmountFor(plan.invest, plan.check.spotUsd)
     tx.add(createAssociatedTokenAccountIdempotentInstruction(t, ata(mint, owner), owner, mint))
-    if (!client.equals(t)) {
+    if (!usdcFrom.equals(t)) {
       tx.add(createAssociatedTokenAccountIdempotentInstruction(t, ata(usdc, t), t, usdc))
       tx.add(createTransferCheckedInstruction(ata(usdc, client), usdc, ata(usdc, t), client, plan.invest, TEST_USDC_DECIMALS))
     }
     tx.add(createMintToCheckedInstruction(mint, ata(mint, owner), t, stockOut, TEST_STOCK_DECIMALS))
   }
-  tx.add(createMemoInstruction(memoFor(plan)))
+  tx.add(createMemoInstruction(paymentMemo(plan, convert)))
   tx.partialSign(cfg.treasury)
   return { tx, stockOut }
 }
@@ -147,7 +188,28 @@ export interface MainnetTools {
 }
 
 export interface SwapSource {
-  swapInstructions(quote: CheckResult['quote'], payer: string, destinationTokenAccount: string): Promise<JupSwapInstructions>
+  swapInstructions(quote: CheckResult['quote'], payer: string, destinationTokenAccount?: string, opts?: { wrapSol?: boolean }): Promise<JupSwapInstructions>
+}
+
+const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58()
+
+/**
+ * Two Jupiter swaps in one transaction each bring compute-budget instructions, and a
+ * transaction may carry each kind only once: keep one limit (the sum, capped) and one price (the higher).
+ */
+export function mergeComputeBudget(lists: JupIx[][]): TransactionInstruction[] {
+  let units = 0
+  let price = 0n
+  for (const ix of lists.flat()) {
+    if (ix.programId !== COMPUTE_BUDGET) continue
+    const data = Buffer.from(ix.data, 'base64')
+    if (data[0] === 2) units += data.readUInt32LE(1)
+    if (data[0] === 3 && data.readBigUInt64LE(1) > price) price = data.readBigUInt64LE(1)
+  }
+  const out: TransactionInstruction[] = []
+  if (units > 0) out.push(ComputeBudgetProgram.setComputeUnitLimit({ units: Math.min(units, 1_400_000) }))
+  if (price > 0n) out.push(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price }))
+  return out
 }
 
 const toIx = (j: JupIx) =>
@@ -164,18 +226,30 @@ export async function buildMainnetAutopayTx(
   plan: AutopayPlan,
   client: PublicKey,
   reference: PublicKey,
+  convert?: ConversionPlan,
 ): Promise<VersionedTransaction> {
   const owner = new PublicKey(plan.owner)
   const usdc = new PublicKey(USDC_MINT)
   const ixs: TransactionInstruction[] = []
-  let tables: AddressLookupTableAccount[] = []
+  const budgets: JupIx[][] = []
+  const tableAddrs: string[] = []
   let swap: TransactionInstruction[] = []
+  // Paying with another token: first swap it into exactly the payment, in the client's own USDC account.
+  let conversion: TransactionInstruction[] = []
+  if (convert) {
+    if (!convert.quote) throw new Error('Conversion has no quote.')
+    const c = await jup.swapInstructions(convert.quote, client.toBase58(), undefined, { wrapSol: convert.mint === WSOL_MINT })
+    budgets.push(c.computeBudgetInstructions)
+    tableAddrs.push(...c.addressLookupTableAddresses)
+    conversion = [...c.setupInstructions.map(toIx), toIx(c.swapInstruction), ...(c.cleanupInstruction ? [toIx(c.cleanupInstruction)] : []), ...c.otherInstructions.map(toIx)]
+  }
   if (plan.decision === 'invest' && plan.check) {
     const mint = new PublicKey(plan.check.stock.mint)
     const program = await tools.tokenProgram(mint.toBase58())
     const dest = ata(mint, owner, program)
     const j = await jup.swapInstructions(plan.check.quote, client.toBase58(), dest.toBase58())
-    ixs.push(...j.computeBudgetInstructions.map(toIx))
+    budgets.push(j.computeBudgetInstructions)
+    tableAddrs.push(...j.addressLookupTableAddresses)
     swap = [
       createAssociatedTokenAccountIdempotentInstruction(client, dest, owner, mint, program),
       ...j.setupInstructions.map(toIx),
@@ -183,13 +257,17 @@ export async function buildMainnetAutopayTx(
       ...(j.cleanupInstruction ? [toIx(j.cleanupInstruction)] : []),
       ...j.otherInstructions.map(toIx),
     ]
-    tables = await tools.lookupTables(j.addressLookupTableAddresses)
   }
+  // One swap: pass its budget through untouched. Two: merge them.
+  if (budgets.length === 1) ixs.push(...budgets[0].map(toIx))
+  else if (budgets.length > 1) ixs.push(...mergeComputeBudget(budgets))
+  const tables: AddressLookupTableAccount[] = tableAddrs.length ? await tools.lookupTables([...new Set(tableAddrs)]) : []
+  ixs.push(...conversion)
   ixs.push(createAssociatedTokenAccountIdempotentInstruction(client, ata(usdc, owner), owner, usdc))
   ixs.push(keepTransfer(usdc, 6, client, owner, plan.keep, reference))
   ixs.push(...swap)
-  ixs.push(createMemoInstruction(memoFor(plan)))
-  const msg = new TransactionMessage({ payerKey: client, recentBlockhash: await tools.blockhash(), instructions: ixs }).compileToV0Message(tables)
+  ixs.push(createMemoInstruction(paymentMemo(plan, convert)))
+  const msg = new TransactionMessage({ payerKey: client, recentBlockhash: await tools.blockhash(), instructions: dedupeAccountCreates(ixs) }).compileToV0Message(tables)
   return new VersionedTransaction(msg)
 }
 
@@ -212,12 +290,32 @@ export interface AutopayRecord {
   spotUsd?: number | null
   /** The payment page this payment came from, if any. */
   invoiceId?: string
+  /** Set when the client paid with another token, converted in the same transaction. */
+  paidWith?: { mint: string; symbol: string; inAmount: string; maxIn: string; termsHash: string; memo: string }
   atMs: number
 }
 
-export function recordOf(plan: AutopayPlan, reference: PublicKey, atMs: number, devnet?: { stockMint: PublicKey; stockOut: bigint }): AutopayRecord {
+export function recordOf(
+  plan: AutopayPlan,
+  reference: PublicKey,
+  atMs: number,
+  devnet?: { stockMint: PublicKey; stockOut: bigint },
+  convert?: ConversionPlan,
+): AutopayRecord {
   const stockOut = devnet?.stockOut
   return {
+    ...(convert
+      ? {
+          paidWith: {
+            mint: convert.mint,
+            symbol: convert.symbol,
+            inAmount: convert.inAmount.toString(),
+            maxIn: convert.maxIn.toString(),
+            termsHash: convert.termsHash,
+            memo: paymentMemo(plan, convert),
+          },
+        }
+      : {}),
     stockMint: devnet ? devnet.stockMint.toBase58() : plan.check?.stock.mint,
     minStockOut: devnet ? devnet.stockOut.toString() : plan.check?.quote.otherAmountThreshold,
     reference: reference.toBase58(),
@@ -234,4 +332,59 @@ export function recordOf(plan: AutopayPlan, reference: PublicKey, atMs: number, 
     spotUsd: plan.check?.spotUsd ?? null,
     atMs,
   }
+}
+
+/** Solana's hard cap on a serialized transaction. */
+export const TX_LIMIT = 1232
+
+export function fitsInOneTx(tx: VersionedTransaction): boolean {
+  try {
+    return tx.serialize().length <= TX_LIMIT
+  } catch {
+    return false // web3.js throws when the message overruns the 1232-byte buffer
+  }
+}
+
+/** Conversion route sizes to try, largest (best price) first. */
+export const CONVERT_ROUTE_SIZES = [20, 12]
+
+/**
+ * Mainnet link payment paid with another token: two swaps in one transaction.
+ * Tries the best conversion route first, then a smaller one. If no route leaves room for
+ * the invest swap too, the payment is still converted but lands entirely as USDC
+ * (the freelancer gets the usual save prompt). Never sends a conversion that failed its check.
+ */
+export async function buildMainnetPayWithTx(
+  jup: SwapSource,
+  tools: MainnetTools,
+  convertFor: (maxAccounts: number) => Promise<ConversionPlan>,
+  plan: AutopayPlan,
+  client: PublicKey,
+  reference: PublicKey,
+): Promise<{ tx: VersionedTransaction; plan: AutopayPlan; convert: ConversionPlan }> {
+  let last: ConversionPlan | undefined
+  let reasons: string[] = []
+  for (const size of CONVERT_ROUTE_SIZES) {
+    const convert = await convertFor(size)
+    if (!convert.result.ok) {
+      reasons = convert.result.reasons
+      continue
+    }
+    last = convert
+    const tx = await buildMainnetAutopayTx(jup, tools, plan, client, reference, convert)
+    if (fitsInOneTx(tx)) return { tx, plan, convert }
+    if (plan.decision !== 'invest') break
+  }
+  if (!last) throw new ConvertError(`${reasons.join(' ')} Pay with USDC or another token.`)
+  const usdcOnly: AutopayPlan = {
+    ...plan,
+    invest: 0n,
+    keep: plan.total,
+    decision: 'unavailable',
+    reasons: [`Converting ${last.symbol} and investing did not fit in one payment, so it all lands as USDC.`],
+    check: undefined,
+  }
+  const tx = await buildMainnetAutopayTx(jup, tools, usdcOnly, client, reference, last)
+  if (!fitsInOneTx(tx)) throw new ConvertError(`${last.symbol} cannot be converted in one payment right now. Pay with USDC or SOL.`)
+  return { tx, plan: usdcOnly, convert: last }
 }

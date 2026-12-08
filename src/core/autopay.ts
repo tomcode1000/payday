@@ -43,6 +43,8 @@ export interface AutopayLink {
   amount: string
   /** Optional payment-page id, so the page can show "Paid" once this payment lands. */
   invoice?: string
+  /** Optional token mint the client pays with (converted to USDC in the same transaction). Omitted = USDC. */
+  pay?: string
 }
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
@@ -56,8 +58,9 @@ export function autopayEndpoint(l: AutopayLink): string {
   if (l.cluster !== 'mainnet' && l.cluster !== 'devnet') throw new AutopayError('Bad cluster.')
   if (!AMOUNT.test(l.amount) || Number(l.amount) <= 0) throw new AutopayError('Amount must be a positive number.')
   if (l.invoice != null && !INVOICE.test(l.invoice)) throw new AutopayError('Bad invoice id.')
+  if (l.pay != null && !BASE58.test(l.pay)) throw new AutopayError('Bad payment token.')
   const base = l.server.replace(/\/+$/, '')
-  return `${base}/pay?to=${l.owner}&amount=${l.amount}&cluster=${l.cluster}${l.invoice ? `&invoice=${l.invoice}` : ''}`
+  return `${base}/pay?to=${l.owner}&amount=${l.amount}&cluster=${l.cluster}${l.invoice ? `&invoice=${l.invoice}` : ''}${l.pay ? `&pay=${l.pay}` : ''}`
 }
 
 /** Solana Pay transaction request URL: `solana:` + the URL-encoded endpoint (the spec requires encoding when it has a query). */
@@ -84,6 +87,8 @@ export function parseAutopayLink(url: string): AutopayLink {
   }
   const invoice = endpoint.searchParams.get('invoice')
   if (invoice != null) out.invoice = invoice
+  const pay = endpoint.searchParams.get('pay')
+  if (pay != null) out.pay = pay
   autopayEndpoint(out) // validates
   return out
 }

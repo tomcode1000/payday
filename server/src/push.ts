@@ -49,13 +49,16 @@ export function autoInvestPush(opts: {
   signature: string
   cluster: string
   localText?: string
+  /** The token the client paid with, when it was not USDC. */
+  paidWith?: string
 }): PushMessage {
   const got = fromBaseUnits(opts.total, 6)
   const inv = fromBaseUnits(opts.invest, 6)
+  const via = opts.paidWith ? `Your client paid in ${opts.paidWith}. ` : ''
   return {
     to: opts.pushToken,
     title: `You got paid $${got}${opts.localText ? ` (${opts.localText})` : ''}`,
-    body: `$${inv} went into ${opts.stockName} on the way in, at a fair price. Nothing to do.`,
+    body: `${via}$${inv} went into ${opts.stockName} on the way in, at a fair price. Nothing to do.`,
     data: { kind: 'autoinvest', signature: opts.signature, amount: opts.total.toString(), invest: opts.invest.toString(), cluster: opts.cluster },
     channelId: 'payments',
     priority: 'high',

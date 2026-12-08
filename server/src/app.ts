@@ -5,14 +5,16 @@ import { readFileSync } from 'node:fs'
 import { Keypair, PublicKey, Transaction, type Connection } from '@solana/web3.js'
 import { AutopayError, autopayLink } from '../../src/core/autopay'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
+import { DEVNET_PAY_TOKENS, PAY_TOKENS, WSOL_MINT } from '../../src/core/pay-with'
 import { buildLedger } from '../../src/core/ledger'
 import { RuleError, validateRule } from '../../src/core/split'
-import { buildDevnetAutopayTx, buildMainnetAutopayTx, clientMessage, planAutopay, primaryStock, recordOf, type MainnetTools } from './autopay'
+import { buildDevnetAutopayTx, buildMainnetAutopayTx, buildMainnetPayWithTx, clientMessage, planAutopay, primaryStock, recordOf, type MainnetTools } from './autopay'
+import { ConvertError, planConversion } from './convert'
 import { cleanNote, INVOICE_ID, newInvoiceId, renderInvoicePage, type Invoice } from './invoice'
 import { CheckError, runCheck, type CheckDeps, type CheckResult } from './check'
 import { CoinGeckoError } from './coingecko'
 import { buildBuyTx, buildPayTx, DailyLimiter, JudgeError, verifyJudgeTx, type JudgeConfig } from './judge'
-import { JupiterError } from './jupiter'
+import { JupiterError, USDC_MINT } from './jupiter'
 import { isExpoPushToken } from './push'
 import type { Cluster, Registration, Store } from './store'
 import type { Watcher } from './watcher'
@@ -266,7 +268,9 @@ export function createApp(d: AppDeps): Server {
       const id = url.searchParams.get('id') ?? ''
       const inv = INVOICE_ID.test(id) ? d.store.getInvoice(id) : undefined
       if (!inv) throw new HttpError(404, 'No such payment page')
-      return inv.paid ? { paid: true, invested: inv.paid.invested, invest: inv.paid.invest ?? null, signature: inv.paid.signature } : { paid: false }
+      return inv.paid
+        ? { paid: true, invested: inv.paid.invested, invest: inv.paid.invest ?? null, signature: inv.paid.signature, paidWith: inv.paid.paidWith ?? null }
+        : { paid: false }
     },
 
     // The client's wallet sends its address; we answer with the one transaction it signs.
@@ -280,23 +284,35 @@ export function createApp(d: AppDeps): Server {
       if (body.account === to) throw new HttpError(400, 'You cannot pay yourself through your own link.')
       if (d.linkLimiter && !d.linkLimiter.take(`${c}:${to}`)) throw new HttpError(429, 'This link has been used too many times today.')
       const invoiceId = invoiceFor(url.searchParams.get('invoice'), to, c, total)
+      const pay = payToken(url.searchParams.get('pay'), c)
       const client = new PublicKey(body.account)
-      const plan = await planAutopay(d, to, c, d.store.get(to, c), total)
+      let plan = await planAutopay(d, to, c, d.store.get(to, c), total)
       const reference = Keypair.generate().publicKey
       let transaction: string
       if (c === 'devnet') {
         const j = requireJudge()
+        // Paying with devnet SOL: converted at CoinGecko's live SOL price.
+        const convert = pay ? await planConversion(d, 'devnet', pay, total) : undefined
+        if (convert && !convert.result.ok) throw new ConvertError(convert.result.reasons.join(' '))
         const { blockhash } = await j.connection.getLatestBlockhash()
-        const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, client, reference, blockhash)
+        const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, client, reference, blockhash, convert)
         transaction = tx.serialize({ requireAllSignatures: false }).toString('base64')
         const stockMint = j.cfg.testStocks[plan.stockId]
-        d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined), invoiceId })
-      } else {
-        if (!d.mainnetTools) throw new HttpError(503, 'Mainnet links are not configured on this server.')
-        const tx = await buildMainnetAutopayTx(d.jup, d.mainnetTools, plan, client, reference)
-        transaction = Buffer.from(tx.serialize()).toString('base64')
-        d.store.putAutopay({ ...recordOf(plan, reference, Date.now()), invoiceId })
+        d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined, convert), invoiceId })
+        return { transaction, message: clientMessage(plan, convert) }
       }
+      if (!d.mainnetTools) throw new HttpError(503, 'Mainnet links are not configured on this server.')
+      if (pay) {
+        // Paying with another token: converted to exactly the payment in the same transaction.
+        const built = await buildMainnetPayWithTx(d.jup, d.mainnetTools, (m) => planConversion(d, 'mainnet', pay, total, m), plan, client, reference)
+        plan = built.plan
+        transaction = Buffer.from(built.tx.serialize()).toString('base64')
+        d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), undefined, built.convert), invoiceId })
+        return { transaction, message: clientMessage(plan, built.convert) }
+      }
+      const tx = await buildMainnetAutopayTx(d.jup, d.mainnetTools, plan, client, reference)
+      transaction = Buffer.from(tx.serialize()).toString('base64')
+      d.store.putAutopay({ ...recordOf(plan, reference, Date.now()), invoiceId })
       return { transaction, message: clientMessage(plan) }
     },
 
@@ -318,14 +334,23 @@ export function createApp(d: AppDeps): Server {
       const total = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
       if (total > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
       const invoiceId = invoiceFor(typeof body.invoice === 'string' ? body.invoice : null, body.owner, 'devnet', total)
+      const pay = payToken(typeof body.pay === 'string' ? body.pay : null, 'devnet')
       const plan = await planAutopay(d, body.owner, 'devnet', d.store.get(body.owner, 'devnet'), total)
+      const convert = pay ? await planConversion(d, 'devnet', pay, total) : undefined
+      if (convert && !convert.result.ok) throw new ConvertError(convert.result.reasons.join(' '))
       const reference = Keypair.generate().publicKey
       const { blockhash } = await j.connection.getLatestBlockhash()
-      const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, j.cfg.treasury.publicKey, reference, blockhash)
+      const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, j.cfg.treasury.publicKey, reference, blockhash, convert)
       const stockMint = j.cfg.testStocks[plan.stockId]
-      d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined), invoiceId })
+      d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined, convert), invoiceId })
       const signature = await j.send(tx)
-      return { signature, cluster: 'devnet', ...previewOf(plan), stockOut: stockOut.toString() }
+      return {
+        signature,
+        cluster: 'devnet',
+        ...previewOf(plan),
+        stockOut: stockOut.toString(),
+        paidWith: convert ? { symbol: convert.symbol, amount: convert.inAmount.toString(), decimals: convert.decimals, priceUsd: convert.priceUsd } : null,
+      }
     },
 
     'GET /judge/config': async () => {
@@ -388,6 +413,16 @@ export function createApp(d: AppDeps): Server {
     },
   }
 
+  /** The token a link is paid with: none (plain USDC) or a mint; test mode takes devnet SOL only. */
+  function payToken(v: string | null, c: Cluster): string | undefined {
+    if (v == null || v === '' || v === 'USDC') return undefined
+    const mint = v === 'SOL' ? WSOL_MINT : v
+    if (!isPubkey(mint)) throw new HttpError(400, 'pay must be a token mint')
+    if (c === 'devnet' && mint === d.judge?.cfg.testUsdcMint.toBase58()) return undefined
+    if (c === 'mainnet' && mint === USDC_MINT) return undefined
+    return mint
+  }
+
   /** A payment page id from a link must exist and match the link's recipient, cluster and amount. */
   function invoiceFor(id: string | null, to: string, c: Cluster, total: bigint): string | undefined {
     if (id == null) return undefined
@@ -408,6 +443,10 @@ export function createApp(d: AppDeps): Server {
     return renderInvoicePage({
       invoice: inv,
       link: autopayLink({ server, owner: inv.owner, cluster: inv.cluster, amount: inv.amount, invoice: inv.id }),
+      payWith: (inv.cluster === 'devnet' ? DEVNET_PAY_TOKENS : PAY_TOKENS).map((t) => ({
+        symbol: t.symbol,
+        link: autopayLink({ server, owner: inv.owner, cluster: inv.cluster, amount: inv.amount, invoice: inv.id, pay: t.mint }),
+      })),
       investBps: reg?.autoInvest ? reg.percentBps : null,
       stockName,
     })
@@ -454,7 +493,7 @@ export function createApp(d: AppDeps): Server {
       const status =
         e instanceof HttpError
           ? e.status
-          : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError || e instanceof AutopayError
+          : e instanceof RuleError || e instanceof CheckError || e instanceof JudgeError || e instanceof AutopayError || e instanceof ConvertError
             ? 400
             : e instanceof JupiterError || e instanceof CoinGeckoError
               ? 502

@@ -154,6 +154,7 @@ export class Watcher {
         signature: tx.signature,
         atMs: this.now(),
         invested: landed,
+        ...(rec.paidWith ? { paidWith: rec.paidWith.symbol } : {}),
         ...(landed ? { invest: rec.invest, stockName: rec.stockName ?? rec.stockId } : {}),
       })
     }
@@ -169,13 +170,20 @@ export class Watcher {
       cluster,
       signature: tx.signature,
       amount: rec.invest,
-      detail: { stockId: rec.stockId, termsHash: rec.termsHash ?? '', from: tx.signature, auto: true, stockOut: stockIn.toString() },
+      detail: {
+        stockId: rec.stockId,
+        termsHash: rec.termsHash ?? '',
+        from: tx.signature,
+        auto: true,
+        stockOut: stockIn.toString(),
+        ...(rec.paidWith ? { paidWith: rec.paidWith.symbol } : {}),
+      },
       atMs: this.now(),
     })
     if (reg.pushToken) {
       const localText = reg.currency !== 'usd' ? await this.d.localText?.(Number(total) / 1e6, reg.currency).catch(() => undefined) : undefined
       const res = await this.d.pusher.send(
-        autoInvestPush({ pushToken: reg.pushToken, total, invest, stockName: rec.stockName ?? rec.stockId, signature: tx.signature, cluster, localText }),
+        autoInvestPush({ pushToken: reg.pushToken, total, invest, stockName: rec.stockName ?? rec.stockId, signature: tx.signature, cluster, localText, paidWith: rec.paidWith?.symbol }),
       )
       this.d.store.log({ kind: 'push', owner, cluster, signature: tx.signature, detail: { ...res, auto: true }, atMs: this.now() })
     }

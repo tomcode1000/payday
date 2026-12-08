@@ -107,3 +107,12 @@ describe('Store', () => {
     expect(again.markSeen('sig', 6)).toBe(false)
   })
 })
+
+describe('autoInvestPush: paid with another token', () => {
+  it('says which token the client paid with', async () => {
+    const { autoInvestPush } = await import('./push')
+    const m = autoInvestPush({ pushToken: 'ExponentPushToken[x]', total: 500_000_000n, invest: 50_000_000n, stockName: 'SP500 xStock', signature: 's', cluster: 'mainnet', paidWith: 'BONK' })
+    expect(m.body).toBe('Your client paid in BONK. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do.')
+    expect(autoInvestPush({ pushToken: 'ExponentPushToken[x]', total: 1n, invest: 1n, stockName: 'S', signature: 's', cluster: 'mainnet' }).body).not.toMatch(/client paid in/)
+  })
+})

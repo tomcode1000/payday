@@ -116,7 +116,11 @@ export const api = {
   judgePay: (owner: string, usdc = '500') => call<{ signature: string; amount: string }>('/judge/pay', { owner, usdc }),
   judgeBuy: (owner: string, stockId: string, usdc: string, force = false) =>
     call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force }),
-  judgeLinkPay: (owner: string, usdc = '500') => call<LinkPreview & { signature: string; stockOut: string }>('/judge/link-pay', { owner, usdc }),
+  judgeLinkPay: (owner: string, usdc = '500', pay?: 'SOL') =>
+    call<LinkPreview & { signature: string; stockOut: string; paidWith: { symbol: string; amount: string; decimals: number; priceUsd: number | null } | null }>(
+      '/judge/link-pay',
+      { owner, usdc, ...(pay ? { pay } : {}) },
+    ),
   createInvoice: (owner: string, cluster: 'mainnet' | 'devnet', amount: string, note: string) =>
     call<{ id: string; url: string }>('/invoice', { owner, cluster, amount, note }),
   judgeSubmit: (tx: string) => call<{ signature: string }>('/judge/submit', { tx }),

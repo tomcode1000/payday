@@ -24,9 +24,10 @@ export class Jupiter {
     private readonly base = 'https://lite-api.jup.ag/swap/v1',
   ) {}
 
-  async quote(inputMint: string, outputMint: string, amount: bigint, slippageBps = 50): Promise<JupiterQuote> {
+  async quote(inputMint: string, outputMint: string, amount: bigint, slippageBps = 50, opts: { exactOut?: boolean; maxAccounts?: number } = {}): Promise<JupiterQuote> {
     if (amount <= 0n) throw new JupiterError('Amount must be positive.')
-    const url = `${this.base}/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${slippageBps}&restrictIntermediateTokens=true`
+    const extra = `${opts.exactOut ? '&swapMode=ExactOut' : ''}${opts.maxAccounts ? `&maxAccounts=${opts.maxAccounts}` : ''}`
+    const url = `${this.base}/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${slippageBps}&restrictIntermediateTokens=true${extra}`
     const res = await this.f(url)
     const body = (await res.json().catch(() => ({}))) as JupiterQuote & { error?: string }
     if (!res.ok || body.error || !body.outAmount) {
@@ -57,15 +58,15 @@ export class Jupiter {
    * `payer` (the client) pays the USDC; the stock lands in `destinationTokenAccount`
    * (the freelancer's token account, created earlier in the same transaction).
    */
-  async swapInstructions(quote: JupiterQuote, payer: string, destinationTokenAccount: string): Promise<JupSwapInstructions> {
+  async swapInstructions(quote: JupiterQuote, payer: string, destinationTokenAccount?: string, opts: { wrapSol?: boolean } = {}): Promise<JupSwapInstructions> {
     const res = await this.f(`${this.base}/swap-instructions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         quoteResponse: quote,
         userPublicKey: payer,
-        destinationTokenAccount,
-        wrapAndUnwrapSol: false,
+        ...(destinationTokenAccount ? { destinationTokenAccount } : {}),
+        wrapAndUnwrapSol: opts.wrapSol === true,
         dynamicComputeUnitLimit: true,
         prioritizationFeeLamports: 'auto',
       }),

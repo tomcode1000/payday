@@ -76,3 +76,32 @@ export function jupRoutes(outAmount = '6820000', impact = '0.0001'): FakeRoute[]
     { match: /\/swap$/, body: { swapTransaction: 'BASE64TX', lastValidBlockHeight: 123 } },
   ]
 }
+
+export const WSOL = 'So11111111111111111111111111111111111111112'
+export const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'
+
+/** CoinGecko on-chain token prices by mint. */
+export function tokenPriceRoute(prices: Record<string, number>, updatedAtSec = Math.floor(Date.parse('2026-12-07T14:59:00Z') / 1000)): FakeRoute {
+  return {
+    match: /\/simple\/token_price\/solana\?/,
+    body: Object.fromEntries(Object.entries(prices).map(([m, usd]) => [m, { usd, last_updated_at: updatedAtSec }])),
+  }
+}
+
+/** Jupiter ExactOut quote: the client's token in, exactly the payment out in USDC. Put before jupRoutes. */
+export function exactOutRoute(o: { inputMint?: string; inAmount: string; maxIn: string; outAmount?: string; impact?: string }): FakeRoute {
+  return {
+    match: /swapMode=ExactOut/,
+    body: {
+      inputMint: o.inputMint ?? WSOL,
+      outputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      inAmount: o.inAmount,
+      outAmount: o.outAmount ?? '500000000',
+      otherAmountThreshold: o.maxIn,
+      priceImpactPct: o.impact ?? '0.001',
+      slippageBps: 100,
+      swapMode: 'ExactOut',
+      routePlan: [{ swapInfo: { label: 'Whirlpool' } }],
+    },
+  }
+}

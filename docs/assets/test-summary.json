@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T15:07:46.937Z",
-  "tests": 330,
-  "passed": 330,
+  "generatedAt": "2026-12-08T15:43:19.237Z",
+  "tests": 395,
+  "passed": 395,
   "failed": 0,
-  "files": 18,
-  "badge": "330 passing",
+  "files": 20,
+  "badge": "395 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,13 +13,13 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 49,
-      "passed": 49
+      "tests": 56,
+      "passed": 56
     },
     {
       "file": "server/src/autopay.test.ts",
-      "tests": 21,
-      "passed": 21
+      "tests": 41,
+      "passed": 41
     },
     {
       "file": "server/src/check.test.ts",
@@ -32,9 +32,14 @@
       "passed": 15
     },
     {
-      "file": "server/src/invoice.test.ts",
+      "file": "server/src/convert.test.ts",
       "tests": 12,
       "passed": 12
+    },
+    {
+      "file": "server/src/invoice.test.ts",
+      "tests": 15,
+      "passed": 15
     },
     {
       "file": "server/src/judge.test.ts",
@@ -43,13 +48,13 @@
     },
     {
       "file": "server/src/push-store.test.ts",
-      "tests": 15,
-      "passed": 15
+      "tests": 16,
+      "passed": 16
     },
     {
       "file": "server/src/watcher.test.ts",
-      "tests": 27,
-      "passed": 27
+      "tests": 28,
+      "passed": 28
     },
     {
       "file": "src/core/app-logic.test.ts",
@@ -80,6 +85,11 @@
       "file": "src/core/money.test.ts",
       "tests": 16,
       "passed": 16
+    },
+    {
+      "file": "src/core/pay-with.test.ts",
+      "tests": 21,
+      "passed": 21
     },
     {
       "file": "src/core/payment-detect.test.ts",

@@ -33,12 +33,22 @@ Covers payments made through the freelancer's own Payday link. This is zero taps
 The price check moves from "advice before you buy" to the gate on every payment, which is what makes
 it safe to invest someone's income automatically.
 
+### Stage 2.1: the client pays with any token
+
+A client without USDC pays the same link with SOL, BONK, JUP or any Solana token CoinGecko prices.
+The same transaction first swaps it into exactly the payment (Jupiter ExactOut), then splits it as above.
+Payday checks that swap rate against CoinGecko's price for the client's token first, and refuses a rate
+more than 2% worse, so CoinGecko protects both sides: the client's conversion and the freelancer's
+investment. One memo (`payday:paywith:v1:<hash>`) binds both checked terms. If both swaps cannot fit in
+one Solana transaction, the token is still converted and the whole payment lands as USDC.
+
 ## How the two stages fit together
 
 | Payment arrives | What happens |
 | --- | --- |
 | Through the Payday link, price fair | Invested on the way in. Nothing to tap. |
 | Through the Payday link, price not fair | Lands as USDC; Stage 1 notification. |
+| Through the Payday link, paid in another token | Converted to exactly the payment in the same transaction, then as above. |
 | Any other way (exchange, plain address) | Stage 1 notification. |
 
 Both stages write to the same ledger and the same on-chain memo format (`payday:v1:<terms hash>` for

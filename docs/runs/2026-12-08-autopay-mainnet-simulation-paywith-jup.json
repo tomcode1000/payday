@@ -1,0 +1,76 @@
+{
+  "what": "Auto-invest link payment, simulated on Solana mainnet (nothing signed or sent)",
+  "ranAt": "2026-12-08T15:34:10.762Z",
+  "rpc": "mainnet-beta (simulateTransaction, sigVerify=false, replaceRecentBlockhash=true)",
+  "payment": {
+    "totalUsdc": 100,
+    "investUsdc": 10,
+    "keepUsdc": 90,
+    "stock": {
+      "id": "sp500-xstock",
+      "symbol": "SPYx",
+      "name": "SP500 xStock",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+    }
+  },
+  "liveCheckDecision": "invest",
+  "builtDecision": "invest",
+  "forcedInvestForSimulation": false,
+  "check": {
+    "verdict": "buy",
+    "reasons": [
+      "Price is in line with the market."
+    ],
+    "spotUsd": 722.29,
+    "premiumVsSpot": 0.008076680149298188,
+    "route": "Raydium CLMM",
+    "termsHash": "13c92633993cb52e62d73ec290fa460817b0e1ed80651af7e6c0e24e16431ddf"
+  },
+  "clientSees": "Pay about 508.8772 JUP ($100 at a rate checked against CoinGecko) to ELRB…QM7w: they receive $90 in USDC and $10 in SP500 xStock.",
+  "memo": "payday:paywith:v1:1e47a38109b0f353557a73ce0864d1448005a4432e4ba3ea5391353fd03e35ad",
+  "paidWith": {
+    "symbol": "JUP",
+    "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "inAmount": "508877166",
+    "maxIn": "513965938",
+    "decimals": 6,
+    "coingeckoPriceUsd": 0.196638,
+    "check": {
+      "ok": true,
+      "costUsd": 100.064588167908,
+      "maxCostUsd": 101.06523411644402,
+      "premium": 0.0006458816790799737,
+      "reasons": [
+        "Rate within 0.06% of CoinGecko's price."
+      ]
+    },
+    "termsHash": "4026f3f4f341b15a1ea563cc7c4efc3fe3dbd1eae70fc717f6fc5724501d0d34"
+  },
+  "simulatedPayer": "FkaLnX17cXZGyeu3kZGdHCNdFMJJzBrPPYVvd18B3MZp",
+  "freelancer": {
+    "address": "ELRBFxJRXbRzskXrWTB53kHuWgNWw97neAthBU6GQM7w",
+    "note": "fresh address with no token accounts before this payment"
+  },
+  "result": {
+    "err": null,
+    "unitsConsumed": 176363,
+    "freelancerUsdcAfter": "90000000",
+    "freelancerStockAfter": "1373261",
+    "expectedMinStock": "1366527",
+    "transactionBytes": 1131
+  },
+  "logsTail": [
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+    "Program log: Instruction: TransferChecked",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4224 of 1258503 compute units",
+    "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 65483 of 1319636 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 TfQUAAAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [1]",
+    "Program log: Memo (len 82): \"payday:paywith:v1:1e47a38109b0f353557a73ce0864d1448005a4432e4ba3ea5391353fd03e35ad\"",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 30516 of 1254153 compute units",
+    "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr success"
+  ]
+}
