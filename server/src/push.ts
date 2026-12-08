@@ -1,4 +1,4 @@
-// Expo push notifications. The "payday" category carries the Save buttons
+// Expo push notifications. The "payday" category carries the Invest buttons
 // the app registers (Save 10% / Save 20% / Not now).
 
 import { fromBaseUnits } from '../../src/core/money'
@@ -31,7 +31,7 @@ export function paymentPush(opts: {
   return {
     to: opts.pushToken,
     title: `You got paid $${got}${opts.localText ? ` (${opts.localText})` : ''}`,
-    body: `Save ${pct}% ($${save}) into stocks? Payday checks the price first.`,
+    body: `Invest ${pct}% ($${save}) in stocks? Payday checks the price first.`,
     data: { kind: 'payment', signature: opts.signature, amount: opts.amount.toString(), save: opts.saveAmount.toString(), cluster: opts.cluster },
     categoryId: 'payday',
     channelId: 'payments',

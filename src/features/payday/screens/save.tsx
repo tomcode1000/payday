@@ -70,8 +70,8 @@ export function Save() {
   // Step 1: amount
   if (!checking || !ok) {
     return (
-      <Screen back footer={<Btn disabled={!ok} label="Check price" onPress={() => setChecking(true)} />} title="Save">
-        {payment ? <Pill icon="cash" label={`You got paid ${money.local(Number(fromBaseUnits(payment, USDC_DECIMALS)))} · saving ${bps / 100}%`} /> : null}
+      <Screen back footer={<Btn disabled={!ok} label="Check price" onPress={() => setChecking(true)} />} title="Invest">
+        {payment ? <Pill icon="cash" label={`You got paid ${money.local(Number(fromBaseUnits(payment, USDC_DECIMALS)))} · investing ${bps / 100}%`} /> : null}
         <H1 align="center" style={{ marginTop: 8 }}>
           How much do you want to save?
         </H1>
@@ -90,14 +90,14 @@ export function Save() {
   // Step 2: checking
   if (check.isLoading || (!check.data && !check.error)) {
     return (
-      <Screen back title="Save">
+      <Screen back title="Invest">
         <LoadingState mood="signing" note="Comparing the Jupiter price with CoinGecko's market price. This takes a few seconds." title="Checking the price…" />
       </Screen>
     )
   }
   if (check.error || !check.data) {
     return (
-      <Screen back footer={<Btn icon="refresh" label="Try again" onPress={() => void check.refetch()} />} title="Save">
+      <Screen back footer={<Btn icon="refresh" label="Try again" onPress={() => void check.refetch()} />} title="Invest">
         <Dayo mood="guard" />
         <H1 align="center">Couldn't check the price</H1>
         <T align="center" muted>
@@ -164,7 +164,7 @@ function Verdict({ c, usdc, busy, error, onBuy, onChange }: { c: CheckResult; us
   const copy = {
     buy: { mark: 'ok' as const, title: 'Fair price', sub: `You pay ${pct(c.premiumVsSpot)} versus CoinGecko's market price.`, tone: 'mint' as const },
     wait: { mark: 'warn' as const, title: 'Price is high', sub: `This price is ${pct(c.premiumVsSpot)} above the market right now.`, tone: 'amber' as const },
-    block: { mark: 'stop' as const, title: 'Save stopped', sub: c.reasons[0] ?? 'This price is not safe to buy at.', tone: 'red' as const },
+    block: { mark: 'stop' as const, title: 'Stopped', sub: c.reasons[0] ?? 'This price is not safe to buy at.', tone: 'red' as const },
   }[v]
 
   return (
@@ -185,7 +185,7 @@ function Verdict({ c, usdc, busy, error, onBuy, onChange }: { c: CheckResult; us
           <InfoNote>{`${c.attribution} · Not financial advice`}</InfoNote>
         </>
       }
-      title="Save"
+      title="Invest"
     >
       <Dayo mood={moodForVerdict(v)} />
       <H1 align="center">{copy.title}</H1>
@@ -212,7 +212,7 @@ function Verdict({ c, usdc, busy, error, onBuy, onChange }: { c: CheckResult; us
 
 function WaitingForWallet() {
   return (
-    <Screen center scroll={false} title="Save">
+    <Screen center scroll={false} title="Invest">
       <Dayo mood="signing" />
       <H1 align="center">Waiting for your wallet…</H1>
       <T align="center" muted>
@@ -236,7 +236,7 @@ function Saved({ check, signature, mode, usdc, image }: { check: CheckResult; si
       }
     >
       <Dayo mood="invested" />
-      <H1 align="center">Saved.</H1>
+      <H1 align="center">Invested.</H1>
       <T align="center" muted>{`You bought ${check.stock.symbol} at a fair price.`}</T>
       <Card>
         <View style={{ alignItems: 'center', gap: 6 }}>

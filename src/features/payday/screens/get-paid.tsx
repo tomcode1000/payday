@@ -47,11 +47,11 @@ function PreviewLine({ p }: { p: LinkPreview }) {
       </Card>
     )
   }
-  const why = p.decision === 'small' ? 'The saved share is too small to invest.' : (p.reasons[0] ?? 'The price is not fair right now.')
+  const why = p.decision === 'small' ? 'The share to invest is too small.' : (p.reasons[0] ?? 'The price is not fair right now.')
   return (
     <Card tone="amber">
       <T weight="semibold">{`If they pay now: all ${usd(p.total)} lands as USDC.`}</T>
-      <T muted size={13}>{`${why} You'll get the usual save prompt instead.`}</T>
+      <T muted size={13}>{`${why} You'll get the usual invest prompt instead.`}</T>
     </Card>
   )
 }
@@ -122,7 +122,7 @@ export function GetPaid() {
         setNote(
           r.decision === 'invest'
             ? `Paid through your link: ${usd(r.keep)} landed as USDC and ${usd(r.invest)} went into ${r.check?.stock.name ?? 'the stock'}.${via} Your notification arrives in a few seconds.`
-            : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC.${via} Watch for the save prompt.`,
+            : `Paid through your link. The price wasn't fair, so all ${usd(r.total)} landed as USDC.${via} Watch for the invest prompt.`,
         )
         setReaction(moodForLinkPayment(r.decision))
       } else {

@@ -24,12 +24,12 @@ export function Ledger() {
     <Screen right={mode === 'judge' ? <TestModePill /> : undefined}>
       <View style={{ gap: 4 }}>
         <H1>Ledger</H1>
-        <T muted>What you saved, and what you skipped.</T>
+        <T muted>What you invested, and what you skipped.</T>
       </View>
       <Segmented
         onChange={setTab}
         options={[
-          { key: 'saved', label: 'Saved' },
+          { key: 'saved', label: 'Invested' },
           { key: 'skipped', label: 'Skipped' },
         ]}
         value={tab}
@@ -175,7 +175,7 @@ function SkippedTab() {
   const ledger = useLedger()
   const stock = useStocks().data?.stocks.find((x) => x.id === s.stockId)
 
-  if (ledger.isLoading) return <LoadingState note="Pricing your skipped saves with CoinGecko." title="Getting your ledger…" />
+  if (ledger.isLoading) return <LoadingState note="Pricing what you skipped with CoinGecko." title="Getting your ledger…" />
   if (ledger.error) return <T color={c.red}>Couldn't load the ledger. Pull down to retry.</T>
   const items = ledger.data?.items ?? []
   if (items.length === 0) return <EmptyPayments />
@@ -200,7 +200,7 @@ function SkippedTab() {
         </View>
         {pricedSkipped ? (
           <T color={missed >= 0 ? c.greenText : c.amber} size={14} weight="semibold">
-            {missed >= 0 ? `Saving would have earned you ${money.local(missed)} more.` : `Good call: skipping kept ${money.local(-missed)} you'd have lost.`}
+            {missed >= 0 ? `Investing would have earned you ${money.local(missed)} more.` : `Good call: skipping kept ${money.local(-missed)} you'd have lost.`}
           </T>
         ) : null}
       </Card>
@@ -213,7 +213,7 @@ function SkippedTab() {
           <HistoryRow i={i} key={i.signature} />
         ))}
       </View>
-      <InfoNote>{`If you had saved ${s.percentBps / 100}% of each payment into ${stock?.symbol ?? 'the stock'}. Prices: CoinGecko.`}</InfoNote>
+      <InfoNote>{`If you had invested ${s.percentBps / 100}% of each payment in ${stock?.symbol ?? 'the stock'}. Prices: CoinGecko.`}</InfoNote>
     </>
   )
 }
@@ -227,7 +227,7 @@ function HistoryRow({ i }: { i: LedgerItem }) {
     <Card style={{ alignItems: 'center', flexDirection: 'row', gap: 12, paddingVertical: 14 }}>
       <IconBubble name={saved ? 'checkmark' : 'close'} size={38} tone={saved ? 'mint' : 'red'} />
       <View style={{ flex: 1 }}>
-        <T weight="bold">{saved ? 'Saved' : 'Skipped'}</T>
+        <T weight="bold">{saved ? 'Invested' : 'Skipped'}</T>
         <T muted size={12}>
           {new Date(i.atMs).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
         </T>

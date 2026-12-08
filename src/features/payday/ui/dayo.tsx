@@ -46,7 +46,7 @@ export const DAYO_LABEL: Record<DayoMood, string> = {
   paid: 'Dayo jumping: you got paid',
   invested: 'Dayo proud, sprout grown: money was invested',
   guard: 'Dayo holding up a shield: the price was not fair, so Payday waited',
-  skipped: 'Dayo sitting down: this save was skipped',
+  skipped: 'Dayo sitting down: this one was skipped',
   signing: 'Dayo looking at a phone: waiting for your wallet',
 }
 

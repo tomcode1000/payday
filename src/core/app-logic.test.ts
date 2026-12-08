@@ -3,10 +3,10 @@ import { parseSaveParams, paymentAlertText, pct, percentForAction, saveFromPayme
 
 describe('paymentAlertText', () => {
   it('says how much came in and what saving means', () => {
-    expect(paymentAlertText(500_000_000n, 1000, 'SPYx')).toEqual({ title: 'You got paid $500', body: 'Save 10% ($50) into SPYx? Payday checks the price first.' })
+    expect(paymentAlertText(500_000_000n, 1000, 'SPYx')).toEqual({ title: 'You got paid $500', body: 'Invest 10% ($50) in SPYx? Payday checks the price first.' })
   })
   it('keeps cents when there are any', () => {
-    expect(paymentAlertText(123_450_000n, 2000, 'NVDAx').body).toBe('Save 20% ($24.69) into NVDAx? Payday checks the price first.')
+    expect(paymentAlertText(123_450_000n, 2000, 'NVDAx').body).toBe('Invest 20% ($24.69) in NVDAx? Payday checks the price first.')
   })
 })
 

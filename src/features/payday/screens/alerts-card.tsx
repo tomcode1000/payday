@@ -12,7 +12,7 @@ import { useStocks } from '../use-payday'
 import { Btn, Card, T, useColors } from '../ui/kit'
 
 const COPY = {
-  on: { title: 'Payday alerts are on', note: "The moment USDC lands, we'll ask if you want to save some." },
+  on: { title: 'Payday alerts are on', note: "The moment USDC lands, we'll ask if you want to invest some." },
   off: { title: 'Turn on Payday alerts', note: 'Payday asks on payday with a notification. Without it, you only see payments when you open the app.' },
   blocked: { title: 'Payday alerts are blocked', note: 'Notifications are turned off for Payday in your phone settings.' },
   unsupported: { title: 'Payday alerts', note: 'Alerts appear on your phone. This browser preview cannot show them.' },
@@ -31,7 +31,7 @@ export function AlertsCard() {
     setNote(null)
     try {
       await showPaymentAlert({ amount: '500000000', bps: percentBps, symbol, test: true })
-      setNote('Sent. Pull down your notifications and try the Save buttons.')
+      setNote('Sent. Pull down your notifications and try the Invest buttons.')
     } catch (e) {
       setNote(formatError(e))
     }

@@ -167,7 +167,7 @@ function Connected() {
               <T color={c.onPrimary} size={22} weight="heavy">
                 {money.local(Number(fromBaseUnits(BigInt(lastUnsaved.amount!), USDC_DECIMALS)))}
               </T>
-              <T color={c.onPrimary} size={13}>{`Save ${s.percentBps / 100}% into ${stock?.symbol ?? 'stocks'}`}</T>
+              <T color={c.onPrimary} size={13}>{`Invest ${s.percentBps / 100}% in ${stock?.symbol ?? 'stocks'}`}</T>
             </>
           ) : (
             <>
@@ -186,12 +186,12 @@ function Connected() {
       <AlertsCard />
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Tile href="/save" icon="wallet" note="Price checked first" title="Save" />
+        <Tile href="/save" icon="wallet" note="Price checked first" title="Invest" />
         <Tile href="/get-paid" icon="qr-code" note="Show your QR code" title="Get paid" />
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Tile href="/ledger" icon="document-text" note={skipped > 0 ? `${money.local(skipped)} skipped` : 'Saved and skipped'} title="Ledger" />
-        <Tile href="/settings" icon="settings" note={`Saving ${s.percentBps / 100}% · ${stock?.symbol ?? '…'}`} title="Settings" />
+        <Tile href="/ledger" icon="document-text" note={skipped > 0 ? `${money.local(skipped)} skipped` : 'Invested and skipped'} title="Ledger" />
+        <Tile href="/settings" icon="settings" note={`Investing ${s.percentBps / 100}% · ${stock?.symbol ?? '…'}`} title="Settings" />
       </View>
 
       {mode === 'judge' ? (

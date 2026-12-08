@@ -280,7 +280,7 @@ describe('Watcher: auto-invest link payments (v2)', () => {
     expect(sent[0].title).toBe('You got paid $500 (₦725,000)')
     expect(sent[0].body).toBe('$50 went into SP500 xStock on the way in, at a fair price. Nothing to do.')
     expect(sent[0].data.kind).toBe('autoinvest')
-    expect(sent[0].categoryId).toBeUndefined() // no Save buttons: there is nothing to do
+    expect(sent[0].categoryId).toBeUndefined() // no Invest buttons: there is nothing to do
     const ev = store.events(OWNER, 'mainnet')
     const save = ev.find((e) => e.kind === 'save')!
     expect(save).toMatchObject({ amount: '50000000', signature: 'L1' })

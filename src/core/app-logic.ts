@@ -56,7 +56,7 @@ export function paymentAlertText(payment: bigint, bps: number, symbol: string): 
   }
   return {
     title: `You got paid $${dollars(payment)}`,
-    body: `Save ${bps / 100}% ($${dollars(save)}) into ${symbol}? Payday checks the price first.`,
+    body: `Invest ${bps / 100}% ($${dollars(save)}) in ${symbol}? Payday checks the price first.`,
   }
 }
 

@@ -1,4 +1,4 @@
-// Push notifications: the "payments" channel, the Save buttons on the
+// Push notifications: the "payments" channel, the Invest buttons on the
 // "You got paid" push, and routing a tap to the save screen.
 
 import Constants from 'expo-constants'
@@ -30,8 +30,8 @@ export async function setupNotifications() {
     })
   }
   await Notifications.setNotificationCategoryAsync(CATEGORY, [
-    { identifier: 'save10', buttonTitle: 'Save 10%', options: { opensAppToForeground: true } },
-    { identifier: 'save20', buttonTitle: 'Save 20%', options: { opensAppToForeground: true } },
+    { identifier: 'save10', buttonTitle: 'Invest 10%', options: { opensAppToForeground: true } },
+    { identifier: 'save20', buttonTitle: 'Invest 20%', options: { opensAppToForeground: true } },
     { identifier: 'later', buttonTitle: 'Not now', options: { opensAppToForeground: false } },
   ])
 }
@@ -54,7 +54,7 @@ export async function getPushToken(): Promise<{ token: string | null; reason?: s
 
 export type AlertStatus = 'on' | 'off' | 'blocked' | 'unsupported'
 
-/** Show the "You got paid" alert from the phone itself, with the same Save buttons as the push. */
+/** Show the "You got paid" alert from the phone itself, with the same Invest buttons as the push. */
 export async function showPaymentAlert(p: { amount: string; signature?: string; bps: number; symbol: string; test?: boolean }) {
   const { title, body } = paymentAlertText(BigInt(p.amount), p.bps, p.symbol)
   await Notifications.scheduleNotificationAsync({

@@ -92,7 +92,7 @@ export function Settings() {
 
       <AlertsCard />
 
-      <Section icon="pie-chart" note="How much to save from each payment." title="Save percentage">
+      <Section icon="pie-chart" note="How much of each payment to invest." title="Invest percentage">
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {PERCENT_CHOICES.map((bps) => (
             <View key={bps} style={{ flex: 1 }}>

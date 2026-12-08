@@ -10,7 +10,10 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { Dayo } from '../ui/dayo'
 import { Btn, F, H1, Logo, Screen, T, useColors, Wordmark } from '../ui/kit'
 
-export function NotificationPreview() {
+const LINK_ALERT = { title: 'You got paid $500.', body: '$50 went into the S&P 500 on the way in, at a fair price.', buttons: ['Nothing to do'] }
+const TAP_ALERT = { title: 'You got paid $500.', body: 'Invest 10% ($50) in the S&P 500? Payday checks the price first.', buttons: ['Invest 10%', 'Invest 20%'] }
+
+export function NotificationPreview({ alert = LINK_ALERT }: { alert?: { title: string; body: string; buttons: string[] } }) {
   const c = useColors()
   return (
     <View style={{ backgroundColor: c.card, borderColor: c.border, borderRadius: 20, borderWidth: 1, gap: 10, padding: 16, shadowColor: '#0E7A4F', shadowOpacity: 0.12, shadowRadius: 18, elevation: 4 }}>
@@ -21,13 +24,13 @@ export function NotificationPreview() {
         </T>
       </View>
       <View>
-        <T weight="bold">You got paid $500.</T>
+        <T weight="bold">{alert.title}</T>
         <T muted size={14}>
-          $50 went into the S&P 500 on the way in, at a fair price.
+          {alert.body}
         </T>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {['Nothing to do'].map((l) => (
+        {alert.buttons.map((l) => (
           <View key={l} style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 999, flex: 1, paddingVertical: 8 }}>
             <T size={13} weight="semibold">
               {l}
@@ -91,7 +94,7 @@ export function Welcome() {
           {'Get paid.\nAlready invested.'}
         </H1>
         <T align="center" muted size={16}>
-          Share your Payday link. When a client pays, a slice goes into US stocks as the money arrives, only if CoinGecko says the price is fair.
+          Every payment you receive invests a slice in US stocks, only if CoinGecko says the price is fair.
         </T>
       </View>
       <View style={{ gap: 8 }}>
@@ -99,6 +102,15 @@ export function Welcome() {
           When a client pays through your link:
         </T>
         <NotificationPreview />
+      </View>
+      <View style={{ gap: 8 }}>
+        <T align="center" size={14} weight="semibold">
+          Paid any other way, from any app or exchange:
+        </T>
+        <NotificationPreview alert={TAP_ALERT} />
+        <T align="center" muted size={13}>
+          Tap Invest, then approve in your wallet. Two taps.
+        </T>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {FEATURES.map((f) => (

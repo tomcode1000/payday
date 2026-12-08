@@ -20,8 +20,8 @@ describe('paymentPush', () => {
     localText: '₦725,250',
   })
   it('titles with the amount and local currency', () => expect(msg.title).toBe('You got paid $500 (₦725,250)'))
-  it('offers the save amount', () => expect(msg.body).toContain('Save 10% ($50)'))
-  it('uses the payday category so the Save buttons show', () => expect(msg.categoryId).toBe('payday'))
+  it('offers the amount to invest', () => expect(msg.body).toContain('Invest 10% ($50)'))
+  it('uses the payday category so the Invest buttons show', () => expect(msg.categoryId).toBe('payday'))
   it('carries the signature and amounts as data', () =>
     expect(msg.data).toMatchObject({ kind: 'payment', signature: 'sigX', amount: '500000000', save: '50000000', cluster: 'devnet' }))
   it('is high priority on the payments channel', () => {
