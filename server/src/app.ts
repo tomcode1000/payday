@@ -17,6 +17,8 @@ import { buildBuyTx, buildPayTx, DailyLimiter, JudgeError, verifyJudgeTx, type J
 import { JupiterError, USDC_MINT } from './jupiter'
 import { isExpoPushToken } from './push'
 import type { Cluster, Registration, Store } from './store'
+import { payeeLabel } from '../../src/core/seeker'
+import type { SeekerLookup } from './seeker'
 import type { Watcher } from './watcher'
 
 export interface AppDeps extends CheckDeps {
@@ -34,6 +36,8 @@ export interface AppDeps extends CheckDeps {
   linkLimiter?: DailyLimiter
   /** Public https URL of this server; used for the icon wallets show on the link. */
   publicUrl?: string
+  /** The freelancer's .skr name and Seeker Genesis Token, read from mainnet. */
+  seeker?: SeekerLookup
 }
 
 class HttpError extends Error {
@@ -125,6 +129,13 @@ export function publicCheck(c: CheckResult) {
 export function createApp(d: AppDeps): Server {
   const routes: Record<string, (req: IncomingMessage, url: URL) => Promise<unknown>> = {
     'GET /health': async () => ({ ok: true, judgeMode: Boolean(d.judge) }),
+
+    // The freelancer's .skr name and Seeker Genesis Token, read from mainnet with the same rule the payment page uses.
+    'GET /seeker': async (_req, url) => {
+      const owner = url.searchParams.get('owner')
+      if (!isPubkey(owner)) throw new HttpError(400, 'owner must be a wallet address')
+      return d.seeker ? await d.seeker(owner) : { name: null, genesis: false }
+    },
 
     'GET /stocks': async () => ({ stocks: await d.cg.listStocks(), attribution: 'Data by CoinGecko' }),
 
@@ -246,10 +257,12 @@ export function createApp(d: AppDeps): Server {
     // ---- v2: auto-invest links (Solana Pay transaction requests) ----
 
     // The wallet shows this label and icon before it asks for the transaction.
-    'GET /pay': async (req) => ({
-      label: 'Payday',
-      icon: `${originOf(req, d.publicUrl)}/icon.png`,
-    }),
+    // With a .skr name the client sees who they are paying before they even connect: "Pay tolu.skr".
+    'GET /pay': async (req, url) => {
+      const to = url.searchParams.get('to')
+      const id = isPubkey(to) && d.seeker ? await d.seeker(to) : null
+      return { label: id?.name ? `Pay ${id.name} · Payday` : 'Payday', icon: `${originOf(req, d.publicUrl)}/icon.png` }
+    },
 
     // A shareable https payment page for a link payment (solana: links are not clickable in chat apps).
     'POST /invoice': async (req) => {
@@ -287,6 +300,7 @@ export function createApp(d: AppDeps): Server {
       const pay = payToken(url.searchParams.get('pay'), c)
       const client = new PublicKey(body.account)
       let plan = await planAutopay(d, to, c, d.store.get(to, c), total)
+      const payee = payeeLabel(to, d.seeker ? await d.seeker(to) : null)
       const reference = Keypair.generate().publicKey
       let transaction: string
       if (c === 'devnet') {
@@ -299,7 +313,7 @@ export function createApp(d: AppDeps): Server {
         transaction = tx.serialize({ requireAllSignatures: false }).toString('base64')
         const stockMint = j.cfg.testStocks[plan.stockId]
         d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined, convert), invoiceId })
-        return { transaction, message: clientMessage(plan, convert) }
+        return { transaction, message: clientMessage(plan, convert, payee) }
       }
       if (!d.mainnetTools) throw new HttpError(503, 'Mainnet links are not configured on this server.')
       if (pay) {
@@ -308,12 +322,12 @@ export function createApp(d: AppDeps): Server {
         plan = built.plan
         transaction = Buffer.from(built.tx.serialize()).toString('base64')
         d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), undefined, built.convert), invoiceId })
-        return { transaction, message: clientMessage(plan, built.convert) }
+        return { transaction, message: clientMessage(plan, built.convert, payee) }
       }
       const tx = await buildMainnetAutopayTx(d.jup, d.mainnetTools, plan, client, reference)
       transaction = Buffer.from(tx.serialize()).toString('base64')
       d.store.putAutopay({ ...recordOf(plan, reference, Date.now()), invoiceId })
-      return { transaction, message: clientMessage(plan) }
+      return { transaction, message: clientMessage(plan, undefined, payee) }
     },
 
     // What a client paying `amount` through the link right now would trigger. Read-only.
@@ -449,6 +463,7 @@ export function createApp(d: AppDeps): Server {
       })),
       investBps: reg?.autoInvest ? reg.percentBps : null,
       stockName,
+      seeker: d.seeker ? await d.seeker(inv.owner) : undefined,
     })
   }
 

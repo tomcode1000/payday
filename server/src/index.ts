@@ -6,6 +6,7 @@ import { Connection, Keypair, PublicKey } from '@solana/web3.js'
 import bs58 from 'bs58'
 import { formatLocal } from '../../src/core/money'
 import { createApp } from './app'
+import { mainnetSeekerSources, makeSeekerLookup } from './seeker'
 import { Web3Chain } from './chain'
 import { CoinGecko } from './coingecko'
 import { DailyLimiter, sendJudgeTx, type JudgeConfig } from './judge'
@@ -59,6 +60,7 @@ const app = createApp({
   mainnetTools: web3MainnetTools(mainnet),
   linkLimiter: new DailyLimiter(Number(env.LINK_DAILY_LIMIT ?? 200)),
   publicUrl: env.PUBLIC_URL,
+  seeker: makeSeekerLookup(mainnetSeekerSources(env.MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com')),
   judge: judgeCfg && {
     cfg: judgeCfg,
     connection: devnet,

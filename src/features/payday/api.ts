@@ -2,6 +2,7 @@
 // the API key stays on the server.
 
 import { API_URL } from './config'
+import type { SeekerId } from '@/core/seeker'
 
 export interface Stock {
   id: string
@@ -94,6 +95,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 
 export const api = {
   health: () => call<{ ok: boolean; judgeMode: boolean }>('/health'),
+  seeker: (owner: string) => call<SeekerId>(`/seeker?owner=${encodeURIComponent(owner)}`),
   stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
   rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),
   check: (stockId: string, usdc: string) => call<CheckResult>('/check', { stockId, usdc }),

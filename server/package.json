@@ -7,12 +7,16 @@
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "simulate:link": "tsx --env-file-if-exists=.env src/scripts/simulate-link.ts",
     "e2e:paywith": "tsx --env-file-if-exists=.env src/scripts/devnet-paywith-e2e.ts",
+    "seeker:check": "tsx --env-file-if-exists=.env src/scripts/seeker-identity.ts",
     "sweep": "tsx --env-file-if-exists=.env src/scripts/sweep.ts",
     "eval": "tsx --env-file-if-exists=.env ../eval/run.mts",
     "judge:setup": "tsx --env-file-if-exists=.env src/scripts/judge-setup.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@solana-mobile/skr-domain": "^1.1.1",
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana/kit": "^8.6.0",
     "@solana/spl-memo": "^0.2.5",
     "@solana/spl-token": "^0.4.13",
     "@solana/web3.js": "^1.98.2",

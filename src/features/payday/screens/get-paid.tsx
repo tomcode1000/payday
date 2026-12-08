@@ -11,6 +11,7 @@ import { Share, TextInput, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
 import { autopayLink } from '@/core/autopay'
+import { payeeLabel } from '@/core/seeker'
 import { fromBaseUnits } from '@/core/money'
 import { formatTokenAmount } from '@/core/pay-with'
 import { buildTransferRequest } from '@/core/solana-pay'
@@ -19,7 +20,7 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { api, type LinkPreview } from '../api'
 import { API_URL, MAINNET_USDC } from '../config'
 import { updateSettings, useSettings } from '../settings'
-import { useJudgeConfig, useOwner, usePaydayMode } from '../use-payday'
+import { useJudgeConfig, useOwner, usePaydayMode, useSeekerId } from '../use-payday'
 import { Dayo, moodForLinkPayment, type DayoMood } from '../ui/dayo'
 import { Btn, Card, F, H1, Logo, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
 import { Welcome } from './welcome'
@@ -62,6 +63,7 @@ export function GetPaid() {
   const { mode, apiCluster } = usePaydayMode()
   const s = useSettings()
   const judge = useJudgeConfig()
+  const seeker = useSeekerId()
   const [amount, setAmount] = useState('')
   const [copied, setCopied] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -100,7 +102,8 @@ export function GetPaid() {
     setNote(null)
     try {
       const page = await api.createInvoice(owner!, apiCluster, amt, what.trim())
-      await Share.share({ message: `Payment request: $${amt}${what.trim() ? ` for ${what.trim()}` : ''}. Pay here: ${page.url}` })
+      const from = seeker.data?.name ? ` from ${seeker.data.name}` : ''
+      await Share.share({ message: `Payment request${from}: $${amt}${what.trim() ? ` for ${what.trim()}` : ''}. Pay here: ${page.url}` })
     } catch (e) {
       setNote(formatError(e))
     } finally {
@@ -163,7 +166,7 @@ export function GetPaid() {
         )}
       </View>
       <T align="center" muted size={13}>
-        {`${owner.slice(0, 6)}…${owner.slice(-6)} · ${linkReady ? `${amt} USDC · invests on the way in` : 'USDC on Solana'}`}
+        {`${payeeLabel(owner, seeker.data)} · ${linkReady ? `${amt} USDC · invests on the way in` : 'USDC on Solana'}`}
       </T>
 
       <Btn

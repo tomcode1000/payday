@@ -82,9 +82,10 @@ export async function planAutopay(deps: CheckDeps, owner: string, cluster: Clust
 }
 
 /** What the client's wallet shows before they approve. */
-export function clientMessage(plan: AutopayPlan, convert?: ConversionPlan): string {
+/** What the client's wallet shows before they sign. `payee` is the freelancer's .skr name when they have one. */
+export function clientMessage(plan: AutopayPlan, convert?: ConversionPlan, payee?: string): string {
   const usd = (v: bigint) => `$${fromBaseUnits(v, 6)}`
-  const to = `${plan.owner.slice(0, 4)}…${plan.owner.slice(-4)}`
+  const to = payee ?? `${plan.owner.slice(0, 4)}…${plan.owner.slice(-4)}`
   if (convert) {
     const pay = `Pay about ${formatTokenAmount(convert.inAmount, convert.decimals)} ${convert.symbol} (${usd(plan.total)} at a rate checked against CoinGecko) to ${to}`
     if (plan.decision !== 'invest' || !plan.check) return `${pay}. They receive it as USDC.`

@@ -30,6 +30,26 @@ describe('escapeHtml', () => {
 })
 
 describe('renderInvoicePage', () => {
+  it('names the freelancer by their .skr name and shows the verified Seeker badge', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, investBps: 1000, stockName: 'SP500 xStock', seeker: { name: 'tolu.skr', genesis: true } })
+    expect(html).toContain('<b class="skr">tolu.skr</b>')
+    expect(html).toContain('9X1m…QJen') // the address is still shown next to the name
+    expect(html).toContain('Verified Seeker owner')
+    expect(html).toContain('<title>Pay tolu.skr · Payday</title>')
+  })
+
+  it('shows no badge without a Genesis Token, and the short address without a name', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, investBps: 1000, stockName: 'x', seeker: { name: null, genesis: false } })
+    expect(html).not.toContain('Verified Seeker owner')
+    expect(html).not.toContain('class="skr"')
+    expect(html).toContain('USDC to 9X1m…QJen')
+  })
+
+  it('escapes the name even though it comes from the chain', async () => {
+    const html = await renderInvoicePage({ invoice: inv(), link, investBps: null, stockName: 'x', seeker: { name: '<img src=x>', genesis: false } })
+    expect(html).not.toContain('<img src=x>')
+  })
+
   it('shows the amount, the recipient, the note and a wallet button with the link', async () => {
     const html = await renderInvoicePage({ invoice: inv(), link, investBps: 1000, stockName: 'SP500 xStock' })
     expect(html).toContain('<h1>$500.00</h1>')

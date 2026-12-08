@@ -49,6 +49,12 @@ export function useRate() {
   })
 }
 
+/** The connected wallet's .skr name and Seeker Genesis Token (read from mainnet by the server). */
+export function useSeekerId() {
+  const owner = useOwner()
+  return useQuery({ queryKey: ['seeker', owner], queryFn: () => api.seeker(owner!), enabled: Boolean(owner), staleTime: 60 * 60 * 1000, retry: 1 })
+}
+
 export function useJudgeConfig() {
   const { mode } = usePaydayMode()
   return useQuery({ queryKey: ['judge-config'], queryFn: api.judgeConfig, enabled: mode === 'judge', staleTime: Infinity, retry: 1 })

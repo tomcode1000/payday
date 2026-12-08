@@ -309,6 +309,39 @@ describe('auto-invest link routes (v2)', () => {
     expect(r.icon).toMatch(/^https?:\/\/.+\/icon\.png$/)
   })
 
+  it('GET /seeker gives the app the verified .skr name and Genesis Token', async () => {
+    const { call } = await start({ seeker: async () => ({ name: 'tolu.skr', genesis: true }) })
+    expect((await call('GET', `/seeker?owner=${owner}`)).body).toEqual({ name: 'tolu.skr', genesis: true })
+    expect((await call('GET', '/seeker?owner=nope')).status).toBe(400)
+  })
+
+  it('GET /seeker without a lookup configured names nobody', async () => {
+    const { call } = await start()
+    expect((await call('GET', `/seeker?owner=${owner}`)).body).toEqual({ name: null, genesis: false })
+  })
+
+  it('GET /pay names the freelancer by .skr name, so the client sees who they pay before connecting', async () => {
+    const { call } = await start({ seeker: async () => ({ name: 'tolu.skr', genesis: true }) })
+    expect((await call('GET', linkPath())).body.label).toBe('Pay tolu.skr · Payday')
+  })
+
+  it('POST /pay puts the .skr name in the message the client signs against', async () => {
+    const { call, d } = await start({ seeker: async () => ({ name: 'tolu.skr', genesis: true }) })
+    autoOn(d)
+    const r = await call('POST', linkPath(), { account: client.publicKey.toBase58() })
+    expect(r.status).toBe(200)
+    expect(r.body.message).toContain('to tolu.skr')
+  })
+
+  it('the payment page shows the .skr name and the verified Seeker badge', async () => {
+    const s = await start({ seeker: async () => ({ name: 'tolu.skr', genesis: true }) })
+    autoOn(s.d)
+    const made = (await s.call('POST', '/invoice', { owner, cluster: 'devnet', amount: '25' })).body
+    const html = await (await fetch(`${s.base}/i/${made.id}`, { headers: { 'x-forwarded-proto': 'https' } })).text()
+    expect(html).toContain('tolu.skr')
+    expect(html).toContain('Verified Seeker owner')
+  })
+
   it('POST /pay (devnet) builds the split payment for the client to sign, and remembers it', async () => {
     const { call, d } = await start()
     autoOn(d)

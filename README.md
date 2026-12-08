@@ -22,6 +22,7 @@ Every claim below links to evidence you can check yourself.
 |---|---|
 | One client payment arrives already invested, and it works on mainnet | A $100 link payment to a brand-new address, **simulated on Solana mainnet** (nothing signed or sent): the freelancer ends with **$90 USDC + 0.0137 SPYx**, above Jupiter's quoted minimum. [Saved run](docs/runs/2026-12-08-autopay-mainnet-simulation.json) · [code](server/src/autopay.ts) |
 | It runs end to end today (judge mode) | A real devnet link payment: 450 test USDC + 0.069 test SPYx landed, the memo `payday:auto:v1:<terms hash>` read back from the chain, and the watcher logged it as invested. [Explorer](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet) · [saved run](docs/runs/2026-12-08-autopay-devnet-link-payment.json) |
+| Clients see a verified Seeker name, not an address | The payment page and the wallet say **"Pay alice.skr"** with a **Verified Seeker owner** badge, both read from Solana mainnet with Solana Mobile's own `skr-domain` and `skr-genesis-token` packages, never typed in. Live check: `alice.skr` resolved, Genesis Token found, in 1.3 s. [Saved run](docs/runs/2026-12-08-seeker-identity.json) · [code](server/src/seeker.ts) · [rule + tests](src/core/seeker.test.ts) |
 | Clients can pay with any token they hold, and it still works on mainnet | The same link, paid with **SOL, BONK or JUP**: one mainnet transaction converts the token to exactly the payment (Jupiter ExactOut), then splits it. Simulated on Solana mainnet, nothing signed or sent: the freelancer ends with exactly the USDC share plus the stock above Jupiter's minimum (up to 1190 of 1232 bytes). [SOL $500](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-sol.json) · [BONK $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-bonk.json) · [JUP $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-jup.json) · [code](server/src/convert.ts) |
 | A client paid with SOL end to end (test mode) | A separate client wallet paid a $10 link with **0.1702 devnet SOL**, priced at CoinGecko's live SOL price; the freelancer got 9 test USDC + test SPYx; one memo `payday:paywith:v1:<hash>` binds the conversion and the invest terms; the watcher logged it. [Explorer](https://explorer.solana.com/tx/5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m?cluster=devnet) · [saved run](docs/runs/2026-12-08-paywith-devnet-e2e.json) |
 | The client is never charged a bad conversion rate | Before converting, the swap rate is checked against CoinGecko's price for that token: over 2% worse, stale data, high price impact or no CoinGecko price, and the conversion is refused (the wallet says why). [Rules](src/core/pay-with.ts) · [tests](src/core/pay-with.test.ts) |
@@ -41,6 +42,7 @@ Every claim below links to evidence you can check yourself.
 | CoinGecko prices, tokenized-stock list, local currency, history | **Live** (CoinGecko API) |
 | Fair-price check against real Jupiter quotes | **Live** (Solana mainnet quotes) |
 | Link payments that invest on the way in (Solana Pay transaction requests) | **Devnet: live** in judge mode. **Mainnet: built and simulated** against live mainnet state; not yet run with real money |
+| `.skr` name and Seeker Genesis Token on the payment page, the wallet prompt and the app's home screen | **Live**, read from mainnet (needs the freelancer's wallet to have a `.skr` name or a Genesis Token) |
 | Paying a link with another token (SOL, BONK, JUP, WIF, JTO or any token CoinGecko prices) | **Mainnet: built and simulated** (SOL, BONK, JUP). **Devnet: live** with devnet SOL, converted at CoinGecko's live SOL price (test mode has no swap venue) |
 | Mainnet buys from the notification (xStocks via Jupiter) | **Live**: real money, signed in your own wallet |
 | Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
@@ -105,6 +107,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
+- **Seeker identity:** the freelancer's `.skr` name and Seeker Genesis Token, read from Solana mainnet with [`@solana-mobile/skr-domain`](https://www.npmjs.com/package/@solana-mobile/skr-domain) and [`@solana-mobile/skr-genesis-token`](https://www.npmjs.com/package/@solana-mobile/skr-genesis-token). Clients see *"Pay tolu.skr"* on the payment page, in their wallet's prompt ("Pay $500 to tolu.skr: …") and in the shared message, with a **Verified Seeker owner** badge when the wallet holds a Genesis Token: proof the person is a real Seeker owner, not an address someone pasted. The name shown is the wallet's chosen primary name, or its only `.skr` name; Payday never picks one of several, because anyone can send a wallet a name. ([`seeker.ts`](server/src/seeker.ts))
 - Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen). NFC tap-to-pay is 🚧 not built.
 
 ## How Solana is used
@@ -156,6 +159,7 @@ cd server && npm run sweep   # live price check of the top stocks right now
 cd server && npm run simulate:link 100   # mainnet simulation of a $100 link payment (moves no money)
 cd server && npm run simulate:link -- 100 BONK   # the same, paid with BONK (or SOL, JUP, any mint)
 cd server && npm run e2e:paywith -- http://localhost:8787   # devnet: a client wallet pays a link with SOL
+cd server && npm run seeker:check -- alice   # live mainnet: .skr name + Genesis Token lookup (read-only)
 ```
 
 ## Project layout

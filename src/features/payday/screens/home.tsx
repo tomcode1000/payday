@@ -12,7 +12,8 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { api } from '../api'
 import { getPushToken, showPaymentAlert } from '../notifications'
 import { useSettings } from '../settings'
-import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
+import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useSeekerId, useStocks } from '../use-payday'
+import { SeekerTag } from '../ui/seeker-tag'
 import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
 import { Dayo, moodForEvent, type DayoMood } from '../ui/dayo'
 import { AlertsCard } from './alerts-card'
@@ -93,6 +94,7 @@ function Connected() {
   const newestEvent = events.data?.events[0]
   const newest = newestEvent?.atMs ?? 0
   const seen = useRef(0)
+  const seeker = useSeekerId()
   // Dayo reacts to the newest event (jumps for a payment, proud for an investment), then calms down.
   const [mood, setMood] = useState<DayoMood>('calm')
   const symbol = stocks.data?.stocks.find((x) => x.id === s.stockId)?.symbol ?? 'SPYx'
@@ -142,6 +144,7 @@ function Connected() {
 
   return (
     <Screen right={mode === 'judge' ? <TestModePill /> : undefined}>
+      <SeekerTag id={seeker.data} owner={owner} />
       <View style={{ gap: 2 }}>
         <T muted>Your money</T>
         <T size={38} style={{ letterSpacing: -1, lineHeight: 46 }} weight="heavy">

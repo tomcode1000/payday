@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto'
 import bs58 from 'bs58'
 import QRCode from 'qrcode'
+import type { SeekerId } from '../../src/core/seeker'
 import type { Cluster } from './store'
 
 export interface Invoice {
@@ -45,6 +46,8 @@ export interface PageInfo {
   /** Share of each payment invested on the way in (basis points); null when auto-invest is off. */
   investBps: number | null
   stockName: string
+  /** The freelancer's .skr name and Seeker Genesis Token, verified on Solana mainnet. */
+  seeker?: SeekerId
 }
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
@@ -74,13 +77,20 @@ export async function renderInvoicePage(p: PageInfo): Promise<string> {
       ? `<div class="info" id="convert" hidden>Your <b id="sym">token</b> is converted to exactly $${amount} in USDC in the same payment, at a rate checked against CoinGecko. Your wallet shows the exact amount before you approve.</div>`
       : ''
   const paid = inv.paid ? ' paid' : ''
+  const name = p.seeker?.name ? escapeHtml(p.seeker.name) : null
+  const payee = name
+    ? `<p class="to">USDC to <b class="skr">${name}</b> <span class="addr">${short(inv.owner)}</span></p>`
+    : `<p class="to">USDC to ${short(inv.owner)}</p>`
+  const badge = p.seeker?.genesis
+    ? `<p class="seeker" title="This wallet holds a Seeker Genesis Token, checked on Solana mainnet just now."><span aria-hidden="true">✓</span> Verified Seeker owner</p>`
+    : ''
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<title>Pay $${amount} · Payday</title>
+<title>Pay ${name ?? '$' + amount} · Payday</title>
 <link rel="icon" href="/icon.png" />
 <style>
   :root { --green:#0E7A4F; --ink:#0F1A14; --muted:#5b6b63; --mint:#E8F6EE; --line:#DCE8E1; }
@@ -91,6 +101,9 @@ export async function renderInvoicePage(p: PageInfo): Promise<string> {
   .brand img { width:28px; height:28px; border-radius:8px; }
   h1 { font-size:44px; margin:22px 0 4px; letter-spacing:-0.02em; }
   .to { color:var(--muted); margin:0; }
+  .skr { color:var(--ink); font-size:18px; }
+  .addr { font-size:13px; }
+  .seeker { display:inline-block; margin:10px 0 0; padding:5px 12px; border-radius:999px; background:var(--mint); color:var(--green); font-weight:700; font-size:13px; }
   .note { margin:10px 0 0; font-size:16px; }
   .qr { background:#fff; border:1px solid var(--line); border-radius:22px; padding:14px; width:240px; margin:22px auto 0; }
   .qr svg { width:100%; height:auto; display:block; }
@@ -113,7 +126,8 @@ export async function renderInvoicePage(p: PageInfo): Promise<string> {
 <main class="${paid.trim()}">
   <div class="brand"><img src="/icon.png" alt="" />Payday</div>
   <h1>$${amount}</h1>
-  <p class="to">USDC to ${short(inv.owner)}</p>
+  ${payee}
+  ${badge}
   ${note}
   ${chips}
   <div class="qr" aria-label="Payment QR code">${qr}</div>
