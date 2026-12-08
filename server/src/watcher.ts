@@ -145,9 +145,18 @@ export class Watcher {
     const rec = this.d.store.autopayFor(tx.accountKeys.map((k) => k.pubkey))
     if (!rec || rec.owner !== reg.owner || rec.cluster !== reg.cluster) return false
     this.d.store.dropAutopay(rec.reference)
-    if (rec.decision !== 'invest' || !rec.stockMint) return false
-    const stockIn = ownerDelta(tx, reg.owner, rec.stockMint)
-    const landed = ownerDelta(tx, reg.owner, usdcMint) >= BigInt(rec.keep) && stockIn > 0n && stockIn >= BigInt(rec.minStockOut ?? '1')
+    const usdcIn = ownerDelta(tx, reg.owner, usdcMint)
+    const stockIn = rec.stockMint ? ownerDelta(tx, reg.owner, rec.stockMint) : 0n
+    const landed = rec.decision === 'invest' && usdcIn >= BigInt(rec.keep) && stockIn > 0n && stockIn >= BigInt(rec.minStockOut ?? '1')
+    // The payment page shows "Paid" once the client's money has landed, invested or not.
+    if (rec.invoiceId && (landed || (rec.decision !== 'invest' && usdcIn >= BigInt(rec.total)))) {
+      this.d.store.markInvoicePaid(rec.invoiceId, {
+        signature: tx.signature,
+        atMs: this.now(),
+        invested: landed,
+        ...(landed ? { invest: rec.invest, stockName: rec.stockName ?? rec.stockId } : {}),
+      })
+    }
     if (!landed) return false
 
     const { owner, cluster } = reg

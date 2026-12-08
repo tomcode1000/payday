@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { AutopayRecord } from './autopay'
+import type { Invoice } from './invoice'
 
 export type Cluster = 'mainnet' | 'devnet'
 
@@ -38,6 +39,8 @@ interface Data {
   events: PaydayEvent[]
   /** Link payments built but not yet seen on-chain, by Solana Pay reference. */
   autopays?: Record<string, AutopayRecord>
+  /** Shareable payment pages, by id. */
+  invoices?: Record<string, Invoice>
 }
 
 const key = (owner: string, cluster: Cluster) => `${cluster}:${owner}`
@@ -116,6 +119,28 @@ export class Store {
       delete this.data.autopays[reference]
       this.save()
     }
+  }
+
+  putInvoice(inv: Invoice) {
+    const all = (this.data.invoices ??= {})
+    all[inv.id] = inv
+    const ids = Object.keys(all)
+    if (ids.length > 5000) {
+      for (const k of ids.sort((a, b) => all[a].createdAtMs - all[b].createdAtMs).slice(0, ids.length - 4000)) delete all[k]
+    }
+    this.save()
+  }
+
+  getInvoice(id: string): Invoice | undefined {
+    return this.data.invoices?.[id]
+  }
+
+  /** First payment wins; a page is never marked paid twice. */
+  markInvoicePaid(id: string, paid: NonNullable<Invoice['paid']>) {
+    const inv = this.data.invoices?.[id]
+    if (!inv || inv.paid) return
+    inv.paid = paid
+    this.save()
   }
 
   events(owner: string, cluster?: Cluster): PaydayEvent[] {

@@ -1,12 +1,14 @@
 // HTTP routes. Dependencies are injected so every route can be tested offline.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { Keypair, PublicKey, Transaction, type Connection } from '@solana/web3.js'
-import { AutopayError } from '../../src/core/autopay'
+import { AutopayError, autopayLink } from '../../src/core/autopay'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
 import { buildLedger } from '../../src/core/ledger'
 import { RuleError, validateRule } from '../../src/core/split'
-import { buildDevnetAutopayTx, buildMainnetAutopayTx, clientMessage, planAutopay, recordOf, type MainnetTools } from './autopay'
+import { buildDevnetAutopayTx, buildMainnetAutopayTx, clientMessage, planAutopay, primaryStock, recordOf, type MainnetTools } from './autopay'
+import { cleanNote, INVOICE_ID, newInvoiceId, renderInvoicePage, type Invoice } from './invoice'
 import { CheckError, runCheck, type CheckDeps, type CheckResult } from './check'
 import { CoinGeckoError } from './coingecko'
 import { buildBuyTx, buildPayTx, DailyLimiter, JudgeError, verifyJudgeTx, type JudgeConfig } from './judge'
@@ -242,10 +244,30 @@ export function createApp(d: AppDeps): Server {
     // ---- v2: auto-invest links (Solana Pay transaction requests) ----
 
     // The wallet shows this label and icon before it asks for the transaction.
-    'GET /pay': async () => ({
+    'GET /pay': async (req) => ({
       label: 'Payday',
-      icon: 'https://raw.githubusercontent.com/tomcode1000/payday/main/assets/images/icon.png',
+      icon: `${originOf(req, d.publicUrl)}/icon.png`,
     }),
+
+    // A shareable https payment page for a link payment (solana: links are not clickable in chat apps).
+    'POST /invoice': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      const c = cluster(body.cluster)
+      parseUsdc(body.amount)
+      const amount = String(body.amount).trim()
+      if (d.linkLimiter && !d.linkLimiter.take(`invoice:${c}:${body.owner}`)) throw new HttpError(429, 'Too many payment pages today.')
+      const inv: Invoice = { id: newInvoiceId(), owner: body.owner, cluster: c, amount, note: cleanNote(body.note), createdAtMs: Date.now() }
+      d.store.putInvoice(inv)
+      return { id: inv.id, url: `${originOf(req, d.publicUrl)}/i/${inv.id}` }
+    },
+
+    'GET /invoice/status': async (_req, url) => {
+      const id = url.searchParams.get('id') ?? ''
+      const inv = INVOICE_ID.test(id) ? d.store.getInvoice(id) : undefined
+      if (!inv) throw new HttpError(404, 'No such payment page')
+      return inv.paid ? { paid: true, invested: inv.paid.invested, invest: inv.paid.invest ?? null, signature: inv.paid.signature } : { paid: false }
+    },
 
     // The client's wallet sends its address; we answer with the one transaction it signs.
     'POST /pay': async (req, url) => {
@@ -257,6 +279,7 @@ export function createApp(d: AppDeps): Server {
       if (!isPubkey(body.account)) throw new HttpError(400, 'account must be a wallet address')
       if (body.account === to) throw new HttpError(400, 'You cannot pay yourself through your own link.')
       if (d.linkLimiter && !d.linkLimiter.take(`${c}:${to}`)) throw new HttpError(429, 'This link has been used too many times today.')
+      const invoiceId = invoiceFor(url.searchParams.get('invoice'), to, c, total)
       const client = new PublicKey(body.account)
       const plan = await planAutopay(d, to, c, d.store.get(to, c), total)
       const reference = Keypair.generate().publicKey
@@ -267,12 +290,12 @@ export function createApp(d: AppDeps): Server {
         const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, client, reference, blockhash)
         transaction = tx.serialize({ requireAllSignatures: false }).toString('base64')
         const stockMint = j.cfg.testStocks[plan.stockId]
-        d.store.putAutopay(recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined))
+        d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined), invoiceId })
       } else {
         if (!d.mainnetTools) throw new HttpError(503, 'Mainnet links are not configured on this server.')
         const tx = await buildMainnetAutopayTx(d.jup, d.mainnetTools, plan, client, reference)
         transaction = Buffer.from(tx.serialize()).toString('base64')
-        d.store.putAutopay(recordOf(plan, reference, Date.now()))
+        d.store.putAutopay({ ...recordOf(plan, reference, Date.now()), invoiceId })
       }
       return { transaction, message: clientMessage(plan) }
     },
@@ -294,12 +317,13 @@ export function createApp(d: AppDeps): Server {
       limit(j, body.owner)
       const total = body.usdc == null ? 500_000_000n : parseUsdc(body.usdc)
       if (total > 5_000n * 1_000_000n) throw new HttpError(400, 'Demo payments are capped at 5000 test USDC.')
+      const invoiceId = invoiceFor(typeof body.invoice === 'string' ? body.invoice : null, body.owner, 'devnet', total)
       const plan = await planAutopay(d, body.owner, 'devnet', d.store.get(body.owner, 'devnet'), total)
       const reference = Keypair.generate().publicKey
       const { blockhash } = await j.connection.getLatestBlockhash()
       const { tx, stockOut } = buildDevnetAutopayTx(j.cfg, plan, j.cfg.treasury.publicKey, reference, blockhash)
       const stockMint = j.cfg.testStocks[plan.stockId]
-      d.store.putAutopay(recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined))
+      d.store.putAutopay({ ...recordOf(plan, reference, Date.now(), plan.decision === 'invest' && stockMint ? { stockMint, stockOut } : undefined), invoiceId })
       const signature = await j.send(tx)
       return { signature, cluster: 'devnet', ...previewOf(plan), stockOut: stockOut.toString() }
     },
@@ -364,6 +388,31 @@ export function createApp(d: AppDeps): Server {
     },
   }
 
+  /** A payment page id from a link must exist and match the link's recipient, cluster and amount. */
+  function invoiceFor(id: string | null, to: string, c: Cluster, total: bigint): string | undefined {
+    if (id == null) return undefined
+    const inv = INVOICE_ID.test(id) ? d.store.getInvoice(id) : undefined
+    if (!inv || inv.owner !== to || inv.cluster !== c || toBaseUnits(inv.amount, USDC_DECIMALS) !== total) {
+      throw new HttpError(400, 'This payment link does not match its payment page.')
+    }
+    return inv.id
+  }
+
+  async function invoicePage(id: string, origin: string): Promise<string | null> {
+    const inv = INVOICE_ID.test(id) ? d.store.getInvoice(id) : undefined
+    if (!inv) return null
+    const reg = d.store.get(inv.owner, inv.cluster)
+    const stockId = reg ? primaryStock(reg) : 'sp500-xstock'
+    const stockName = (await d.cg.listStocks().catch(() => [])).find((s) => s.id === stockId)?.name ?? 'US stocks'
+    const server = origin
+    return renderInvoicePage({
+      invoice: inv,
+      link: autopayLink({ server, owner: inv.owner, cluster: inv.cluster, amount: inv.amount, invoice: inv.id }),
+      investBps: reg?.autoInvest ? reg.percentBps : null,
+      stockName,
+    })
+  }
+
   function requireJudge() {
     if (!d.judge) throw new HttpError(404, 'Judge mode is not configured on this server')
     return d.judge
@@ -379,6 +428,23 @@ export function createApp(d: AppDeps): Server {
       return res.end()
     }
     const url = new URL(req.url ?? '/', 'http://local')
+    if (req.method === 'GET' && url.pathname === '/icon.png') {
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', ...CORS })
+      return res.end(icon())
+    }
+    const pageId = req.method === 'GET' ? /^\/i\/([1-9A-HJ-NP-Za-km-z]{10,16})$/.exec(url.pathname)?.[1] : undefined
+    if (pageId) {
+      const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' }
+      try {
+        const html = await invoicePage(pageId, originOf(req, d.publicUrl))
+        res.writeHead(html ? 200 : 404, headers)
+        return res.end(html ?? '<!DOCTYPE html><title>Payday</title><p>This payment page does not exist.</p>')
+      } catch (e) {
+        console.error(e)
+        res.writeHead(500, headers)
+        return res.end('<!DOCTYPE html><title>Payday</title><p>Something went wrong. Try again.</p>')
+      }
+    }
     const handler = routes[`${req.method} ${url.pathname}`]
     if (!handler) return json(res, 404, { error: 'Not found' })
     try {
@@ -397,6 +463,20 @@ export function createApp(d: AppDeps): Server {
       if (status === 500) console.error(err)
     }
   })
+}
+
+/** This server's public origin: PUBLIC_URL if set, else the request's own host (Caddy sets X-Forwarded-Proto). */
+export function originOf(req: IncomingMessage, publicUrl?: string): string {
+  if (publicUrl) return publicUrl.replace(/\/+$/, '')
+  const host = String(req.headers.host ?? '')
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) throw new HttpError(400, 'Bad host')
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https' ? 'https' : 'http'
+  return `${proto}://${host}`
+}
+
+let iconBytes: Buffer | null = null
+function icon(): Buffer {
+  return (iconBytes ??= readFileSync(new URL('../../assets/images/icon.png', import.meta.url)))
 }
 
 function parseUsdcOrZero(v: unknown): string {

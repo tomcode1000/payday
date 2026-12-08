@@ -41,10 +41,13 @@ export interface AutopayLink {
   cluster: Cluster
   /** Decimal USDC, e.g. "500" or "12.5". Required: a transaction request can't ask the payer for an amount. */
   amount: string
+  /** Optional payment-page id, so the page can show "Paid" once this payment lands. */
+  invoice?: string
 }
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const AMOUNT = /^\d+(\.\d{1,6})?$/
+const INVOICE = /^[1-9A-HJ-NP-Za-km-z]{10,16}$/
 
 /** The HTTPS endpoint a wallet calls (GET for label, POST for the transaction). */
 export function autopayEndpoint(l: AutopayLink): string {
@@ -52,8 +55,9 @@ export function autopayEndpoint(l: AutopayLink): string {
   if (!BASE58.test(l.owner)) throw new AutopayError('Recipient must be a Solana address.')
   if (l.cluster !== 'mainnet' && l.cluster !== 'devnet') throw new AutopayError('Bad cluster.')
   if (!AMOUNT.test(l.amount) || Number(l.amount) <= 0) throw new AutopayError('Amount must be a positive number.')
+  if (l.invoice != null && !INVOICE.test(l.invoice)) throw new AutopayError('Bad invoice id.')
   const base = l.server.replace(/\/+$/, '')
-  return `${base}/pay?to=${l.owner}&amount=${l.amount}&cluster=${l.cluster}`
+  return `${base}/pay?to=${l.owner}&amount=${l.amount}&cluster=${l.cluster}${l.invoice ? `&invoice=${l.invoice}` : ''}`
 }
 
 /** Solana Pay transaction request URL: `solana:` + the URL-encoded endpoint (the spec requires encoding when it has a query). */
@@ -78,6 +82,8 @@ export function parseAutopayLink(url: string): AutopayLink {
     cluster: (endpoint.searchParams.get('cluster') ?? '') as Cluster,
     amount: endpoint.searchParams.get('amount') ?? '',
   }
+  const invoice = endpoint.searchParams.get('invoice')
+  if (invoice != null) out.invoice = invoice
   autopayEndpoint(out) // validates
   return out
 }

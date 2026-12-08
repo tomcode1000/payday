@@ -7,7 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { Share, TextInput, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
 import { autopayLink } from '@/core/autopay'
@@ -64,6 +64,8 @@ export function GetPaid() {
   const [copied, setCopied] = useState(false)
   const [paying, setPaying] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const [what, setWhat] = useState('')
+  const [sharing, setSharing] = useState(false)
 
   const amt = amount.trim()
   const amountOk = AMOUNT.test(amt) && Number(amt) > 0
@@ -87,6 +89,20 @@ export function GetPaid() {
     else if (mint) url = buildTransferRequest({ recipient: owner, amount: amt || undefined, splToken: mint, label: 'Payday' })
   } catch (e) {
     error = formatError(e)
+  }
+
+  /** A web page the client opens from any chat or email: amount, QR and an "Open in wallet" button. */
+  async function sharePage() {
+    setSharing(true)
+    setNote(null)
+    try {
+      const page = await api.createInvoice(owner!, apiCluster, amt, what.trim())
+      await Share.share({ message: `Payment request: $${amt}${what.trim() ? ` for ${what.trim()}` : ''}. Pay here: ${page.url}` })
+    } catch (e) {
+      setNote(formatError(e))
+    } finally {
+      setSharing(false)
+    }
   }
 
   async function simulate() {
@@ -185,6 +201,25 @@ export function GetPaid() {
           value={s.autoInvest ? 'on' : 'off'}
         />
       </View>
+
+      {linkReady ? (
+        <View style={{ gap: 8 }}>
+          <T weight="semibold">What it's for (optional)</T>
+          <TextInput
+            accessibilityLabel="What the payment is for"
+            maxLength={80}
+            onChangeText={setWhat}
+            placeholder="e.g. Logo design"
+            placeholderTextColor={c.faint}
+            style={{ backgroundColor: c.card, borderColor: c.border, borderRadius: 16, borderWidth: 1, color: c.ink, fontFamily: F.medium, fontSize: 16, minHeight: 50, paddingHorizontal: 14 }}
+            value={what}
+          />
+          <Btn busy={sharing} icon="share-outline" label="Share payment page" onPress={() => void sharePage()} />
+          <T muted size={13}>
+            Sends a web link your client can open anywhere: it shows the amount and opens their wallet.
+          </T>
+        </View>
+      ) : null}
 
       {linkReady && preview.data ? <PreviewLine p={preview.data} /> : null}
       {linkReady && preview.error ? (

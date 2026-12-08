@@ -337,3 +337,60 @@ describe('Watcher: auto-invest link payments (v2)', () => {
     expect(sent[0].data.kind).toBe('payment')
   })
 })
+
+describe('Watcher: payment pages', () => {
+  const STOCK = Keypair.generate().publicKey.toBase58()
+  const REF = Keypair.generate().publicKey.toBase58()
+  function page(store: Store) {
+    store.putInvoice({ id: 'AbCdEfGh12', owner: OWNER, cluster: 'mainnet', amount: '500', note: '', createdAtMs: 1 })
+  }
+  function pay(chain: FakeChain, usdc: bigint, stock: bigint) {
+    chain.sigs.unshift('P1')
+    chain.txs.set('P1', {
+      signature: 'P1',
+      blockTime: 1,
+      err: null,
+      accountKeys: [{ pubkey: CLIENT, signer: true }, { pubkey: REF, signer: false }],
+      preTokenBalances: [],
+      postTokenBalances: [
+        { accountIndex: 3, mint: USDC, owner: OWNER, uiTokenAmount: { amount: String(usdc), decimals: 6 } },
+        ...(stock > 0n ? [{ accountIndex: 4, mint: STOCK, owner: OWNER, uiTokenAmount: { amount: String(stock), decimals: 8 } }] : []),
+      ],
+    })
+  }
+  const rec = (decision: 'invest' | 'wait') => ({
+    reference: REF, owner: OWNER, cluster: 'mainnet' as const, total: '500000000',
+    invest: decision === 'invest' ? '50000000' : '0', keep: decision === 'invest' ? '450000000' : '500000000',
+    stockId: 'sp500-xstock', stockName: 'SP500 xStock', stockMint: STOCK, minStockOut: '6800000', decision, invoiceId: 'AbCdEfGh12', atMs: 1,
+  })
+
+  it('marks the page paid and invested when the invested payment lands', async () => {
+    const { chain, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    page(store)
+    store.putAutopay(rec('invest'))
+    pay(chain, 450_000_000n, 6_850_000n)
+    await w.scan(OWNER, 'mainnet')
+    expect(store.getInvoice('AbCdEfGh12')?.paid).toMatchObject({ signature: 'P1', invested: true, invest: '50000000' })
+  })
+
+  it('marks the page paid (not invested) when the price check said wait and all USDC landed', async () => {
+    const { chain, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    page(store)
+    store.putAutopay(rec('wait'))
+    pay(chain, 500_000_000n, 0n)
+    await w.scan(OWNER, 'mainnet')
+    expect(store.getInvoice('AbCdEfGh12')?.paid).toMatchObject({ signature: 'P1', invested: false })
+  })
+
+  it('a short payment does not mark the page paid', async () => {
+    const { chain, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    page(store)
+    store.putAutopay(rec('wait'))
+    pay(chain, 100_000_000n, 0n)
+    await w.scan(OWNER, 'mainnet')
+    expect(store.getInvoice('AbCdEfGh12')?.paid).toBeUndefined()
+  })
+})

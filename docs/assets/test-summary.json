@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T14:02:21.362Z",
-  "tests": 308,
-  "passed": 308,
+  "generatedAt": "2026-12-08T15:07:46.937Z",
+  "tests": 330,
+  "passed": 330,
   "failed": 0,
-  "files": 17,
-  "badge": "308 passing",
+  "files": 18,
+  "badge": "330 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,8 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 42,
-      "passed": 42
+      "tests": 49,
+      "passed": 49
     },
     {
       "file": "server/src/autopay.test.ts",
@@ -32,6 +32,11 @@
       "passed": 15
     },
     {
+      "file": "server/src/invoice.test.ts",
+      "tests": 12,
+      "passed": 12
+    },
+    {
       "file": "server/src/judge.test.ts",
       "tests": 19,
       "passed": 19
@@ -43,8 +48,8 @@
     },
     {
       "file": "server/src/watcher.test.ts",
-      "tests": 24,
-      "passed": 24
+      "tests": 27,
+      "passed": 27
     },
     {
       "file": "src/core/app-logic.test.ts",

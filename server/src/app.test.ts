@@ -306,7 +306,7 @@ describe('auto-invest link routes (v2)', () => {
     const { call } = await start()
     const r = (await call('GET', linkPath())).body
     expect(r.label).toBe('Payday')
-    expect(r.icon).toMatch(/^https:\/\/.+\.png$/)
+    expect(r.icon).toMatch(/^https?:\/\/.+\/icon\.png$/)
   })
 
   it('POST /pay (devnet) builds the split payment for the client to sign, and remembers it', async () => {
@@ -381,5 +381,70 @@ describe('auto-invest link routes (v2)', () => {
     expect(d.store.get(owner, 'devnet')?.autoInvest).toBe(true)
     await call('POST', '/register', { owner, cluster: 'devnet' })
     expect(d.store.get(owner, 'devnet')?.autoInvest).toBe(false)
+  })
+})
+
+describe('payment pages (shareable https link)', () => {
+  const client = Keypair.generate()
+  const https = { 'x-forwarded-proto': 'https' }
+  async function withPage(over: Partial<AppDeps> = {}) {
+    const s = await start(over)
+    s.d.store.upsert({ owner, cluster: 'devnet', pushToken: null, percentBps: 1000, minPayment: '0', currency: 'usd', basket: [{ stockId: SPY.id, weightBps: 10_000 }], autoInvest: true, updatedAtMs: 0 })
+    const created = await fetch(s.base + '/invoice', { method: 'POST', headers: https, body: JSON.stringify({ owner, cluster: 'devnet', amount: '500', note: 'Logo <b>design</b>' }) })
+    return { ...s, created: (await created.json()) as { id: string; url: string } }
+  }
+
+  it('POST /invoice returns an https page URL on this server', async () => {
+    const { created } = await withPage()
+    expect(created.url).toMatch(new RegExp(`^https://127\\.0\\.0\\.1:\\d+/i/${created.id}$`))
+  })
+
+  it('the page is HTML with the amount, the escaped note and the Solana Pay link carrying the page id', async () => {
+    const { base, created } = await withPage()
+    const res = await fetch(`${base}/i/${created.id}`, { headers: https })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/html')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    const html = await res.text()
+    expect(html).toContain('$500.00')
+    expect(html).toContain('Logo &lt;b&gt;design&lt;/b&gt;')
+    expect(html).toContain('10% of this payment is invested for them')
+    expect(html).toContain(encodeURIComponent(`&invoice=${created.id}`))
+  })
+
+  it('unknown pages are a 404 page', async () => {
+    const { base } = await start()
+    expect((await fetch(`${base}/i/ZZZZZZZZZZZZ`)).status).toBe(404)
+  })
+
+  it('POST /invoice rejects bad input', async () => {
+    const { call } = await start()
+    expect((await call('POST', '/invoice', { owner: 'x', cluster: 'devnet', amount: '5' })).status).toBe(400)
+    expect((await call('POST', '/invoice', { owner, cluster: 'devnet', amount: '0' })).status).toBe(400)
+    expect((await call('POST', '/invoice', { owner, cluster: 'nope', amount: '5' })).status).toBe(400)
+  })
+
+  it('status starts unpaid; a link payment for the page is accepted only if it matches the page', async () => {
+    const { call, created } = await withPage()
+    expect((await call('GET', `/invoice/status?id=${created.id}`)).body).toEqual({ paid: false })
+    const acct = { account: client.publicKey.toBase58() }
+    expect((await call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&invoice=${created.id}`, acct)).status).toBe(200)
+    expect((await call('POST', `/pay?to=${owner}&amount=499&cluster=devnet&invoice=${created.id}`, acct)).status).toBe(400)
+    expect((await call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&invoice=ZZZZZZZZZZZZ`, acct)).status).toBe(400)
+  })
+
+  it('the record for a page payment remembers the page', async () => {
+    const { call, created, d } = await withPage()
+    const r = await call('POST', `/pay?to=${owner}&amount=500&cluster=devnet&invoice=${created.id}`, { account: client.publicKey.toBase58() })
+    const tx = Transaction.from(Buffer.from(r.body.transaction, 'base64'))
+    expect(d.store.autopayFor(tx.instructions[1].keys.map((k) => k.pubkey.toBase58()))?.invoiceId).toBe(created.id)
+  })
+
+  it('serves the icon wallets show, and GET /pay points at it', async () => {
+    const { base, call } = await start()
+    const res = await fetch(`${base}/icon.png`)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(1000)
+    expect((await call('GET', `/pay?to=${owner}&amount=5&cluster=devnet`)).body.icon).toMatch(/\/icon\.png$/)
   })
 })

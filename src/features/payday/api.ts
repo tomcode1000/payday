@@ -117,5 +117,7 @@ export const api = {
   judgeBuy: (owner: string, stockId: string, usdc: string, force = false) =>
     call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force }),
   judgeLinkPay: (owner: string, usdc = '500') => call<LinkPreview & { signature: string; stockOut: string }>('/judge/link-pay', { owner, usdc }),
+  createInvoice: (owner: string, cluster: 'mainnet' | 'devnet', amount: string, note: string) =>
+    call<{ id: string; url: string }>('/invoice', { owner, cluster, amount, note }),
   judgeSubmit: (tx: string) => call<{ signature: string }>('/judge/submit', { tx }),
 }

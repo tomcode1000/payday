@@ -210,6 +210,8 @@ export interface AutopayRecord {
   decision: AutopayDecision
   termsHash?: string
   spotUsd?: number | null
+  /** The payment page this payment came from, if any. */
+  invoiceId?: string
   atMs: number
 }
 

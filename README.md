@@ -57,7 +57,7 @@ Payday has one promise: **every payment saves a slice into US stocks, at a fair 
 
 ### Through your Payday link: zero taps
 
-1. **Share the link.** Get paid → turn on *Invest on the way in* → enter the amount. Payday makes a Solana Pay link and QR code.
+1. **Share the link.** Get paid → turn on *Invest on the way in* → enter the amount. Payday makes a Solana Pay link and QR code. Or tap **Share payment page**: the client gets a normal web link ([`invoice.ts`](server/src/invoice.ts)) that works in any chat or email. It shows the amount, what the payment is for and a QR code, has an *Open in wallet* button, and flips to *Paid* by itself once the payment lands.
 2. **The client pays once.** Their wallet (Phantom, Solflare, any Solana Pay wallet) asks Payday's server for the transaction. At that moment the server runs the fair-price check on the 10%:
    - **fair:** one transaction pays 90% to you as USDC and swaps 10% through Jupiter into the stock, delivered to your wallet (the stock's Token-2022 account is created in the same transaction);
    - **not fair** (premium, thin pool, stale data, check down): the whole payment lands as USDC.
