@@ -52,13 +52,14 @@
         <div class="hero-copy">
           <p class="eyebrow">For freelancers paid in USDC</p>
           <h1>Get paid.<br />Already invested.</h1>
-          <p class="subhead">Paid any other way? Save it in two&nbsp;taps.</p>
+          <p class="subhead">Paid any other way? Invest in two&nbsp;taps.</p>
           <p class="lead">Share your Payday link. When a client pays, 10% goes into US stocks like the S&amp;P 500 on the way in, only at a fair price checked by CoinGecko.</p>
           <a class="btn big" href="download.html"><svg><use href="#android" /></svg>Download for Android<span class="arrow" aria-hidden="true">→</span></a>
           <div class="trust-line"><svg><use href="#shield" /></svg>Your keys. Open source. Prices by CoinGecko.</div>
         </div>
         <div class="hero-phone">
           <span class="burst" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button class="dayo dayo-hero" type="button" data-dayo="hero" aria-label="Dayo, the Payday mascot. Tap him."><img src="assets/dayo/calm.webp" alt="" width="384" height="384" /></button>
           <div class="iphone" role="img" aria-label="Phone lock screen with a Payday notification: You got paid $500. $50 went into the S&amp;P 500 on the way in.">
             <span class="btn-action"></span><span class="btn-vol"></span><span class="btn-power"></span>
             <div class="bezel">
@@ -83,11 +84,11 @@
     <section id="how" class="alt">
       <div class="wrap center">
         <h2>How it works</h2>
-        <p class="sub pitch"><b>Zero taps through your link. Two taps any other way.</b> You share a Payday link with the amount. Your client pays it once from any Solana wallet. At that second Payday checks the price against CoinGecko: if it’s fair, the one payment sends 90% to you as USDC and 10% into the S&amp;P 500, straight into your wallet. If it isn’t, all of it lands as USDC and your phone asks you instead: tap Save, tap Buy, approve. Either way, a slice of your payday is in US stocks before it gets spent.</p>
+        <p class="sub pitch"><b>Zero taps through your link. Two taps any other way.</b> You share a Payday link with the amount. Your client pays it once from any Solana wallet. At that second Payday checks the price against CoinGecko: if it’s fair, the one payment sends 90% to you as USDC and 10% into the S&amp;P 500, straight into your wallet. If it isn’t, all of it lands as USDC and your phone asks you instead: tap Invest, then approve in your wallet. Either way, a slice of your payday is in US stocks before it gets spent.</p>
         <div class="steps">
           <div class="step"><div class="ico"><svg><use href="#wallet" /></svg></div><h3>Share your link</h3><p>A QR code or link with the amount. Your client pays it from Phantom, Solflare or any Solana Pay wallet.</p></div>
           <div class="step"><div class="ico"><svg><use href="#shield" /></svg></div><h3>The price is checked as they pay</h3><p>Payday compares the price on Solana with CoinGecko's. Fair: 10% is invested on the way in. Not fair: it all lands as USDC.</p></div>
-          <div class="step"><div class="ico"><svg><use href="#bars" /></svg></div><h3>You get the news</h3><p>“You got paid $500. $50 went into the S&amp;P 500.” Paid another way? Save in two taps from the notification.</p></div>
+          <div class="step"><div class="ico"><svg><use href="#bars" /></svg></div><h3>You get the news</h3><p>“You got paid $500. $50 went into the S&amp;P 500.” Paid another way? Invest in two taps from the notification.</p></div>
         </div>
       </div>
     </section>
@@ -105,6 +106,7 @@
           <p class="source">Real quotes from our live check of 25 stocks on 6 Dec 2026: 18 fair, 3 high, 4 stopped. <a href="https://github.com/tomcode1000/payday/blob/main/docs/eval.md">See the data</a>.</p>
         </div>
         <div class="big-stat">
+          <div class="dayo dayo-guard" aria-hidden="true"><img src="assets/dayo/guard.webp" alt="" width="384" height="384" loading="lazy" /></div>
           <div class="n">8×</div>
           <h3>overpriced token, blocked</h3>
           <p>One stock token was selling at eight times its real price. A $50 buy would have bought about $6 of stock. Payday stops that buy.</p>
@@ -116,12 +118,12 @@
       <div class="wrap split">
         <div>
           <h2>The Skipped ledger</h2>
-          <p class="sub">Tapped "Not now"? Payday keeps track of what that money would be worth if you had saved it, with real CoinGecko prices. It tells you when skipping was the better call, too.</p>
+          <p class="sub">Tapped "Not now"? Payday keeps track of what that money would be worth if you had invested it, with real CoinGecko prices. It tells you when skipping was the better call, too.</p>
         </div>
         <div>
           <div class="ledger-card">
             <div class="ledger-row"><div class="dot" style="background:var(--red-soft);color:var(--red)"><svg><use href="#x" /></svg></div><div><b>Skipped ₦72,500</b><small>2 Nov, 9:30</small></div><div class="right"><b>₦81,900</b><span class="up">+13.0% today</span></div></div>
-            <div class="ledger-row"><div class="dot" style="background:var(--mint-soft);color:var(--green)"><svg><use href="#check" /></svg></div><div><b>Saved ₦72,500</b><small>16 Nov, 8:20</small></div><div class="right"><b>in SPYx</b><span class="up">On Solana</span></div></div>
+            <div class="ledger-row"><div class="dot" style="background:var(--mint-soft);color:var(--green)"><svg><use href="#check" /></svg></div><div><b>Invested ₦72,500</b><small>16 Nov, 8:20</small></div><div class="right"><b>in SPYx</b><span class="up">On Solana</span></div></div>
             <div class="ledger-row"><div class="dot" style="background:var(--red-soft);color:var(--red)"><svg><use href="#x" /></svg></div><div><b>Skipped ₦36,250</b><small>30 Nov, 7:15</small></div><div class="right"><b>₦35,100</b><span class="down">Good call: −3.2%</span></div></div>
           </div>
           <p class="example">Example ledger. In the app, every number comes from your own payments and CoinGecko prices.</p>
@@ -164,11 +166,11 @@
           <details><summary>Is this financial advice?</summary><p>No. Payday is a tool that helps you act on your own plan. Stocks can go down as well as up, and the Skipped ledger shows both.</p></details>
           <details><summary>Which stocks can I buy?</summary><p>Tokenized US stocks and ETFs called xStocks, such as the S&amp;P 500 (SPYx), Nasdaq (QQQx), Apple, Nvidia, Tesla and gold, bought on Solana through Jupiter.</p></details>
           <details><summary>What does my client see?</summary><p>One normal payment in their own wallet, with a plain note: “Pay $500 to [your address]: $450 in USDC and $50 into SP500 xStock for them, at a price checked against CoinGecko.” They pay the same $500 either way.</p></details>
-          <details><summary>What if the price isn't fair?</summary><p>Then nothing is invested. The whole payment lands in your wallet as USDC and Payday tells you why. You can still save later in two taps.</p></details>
-          <details><summary>What does it cost?</summary><p>Payday is free. Each payment has a Solana network fee (a fraction of a cent) and the pool's own spread, which the fair-price check limits to 1% over CoinGecko's price. The first invested payment also opens your stock account (about 0.002 SOL, paid by the sender).</p></details>
+          <details><summary>What if the price isn't fair?</summary><p>Then nothing is invested. The whole payment lands in your wallet as USDC and Payday tells you why. You can still invest it later in two taps.</p></details>
+          <details><summary>What does it cost?</summary><p>Payday is free. Each payment has a Solana network fee (a fraction of a cent) and the pool's own spread, which the fair-price check limits to 1% over CoinGecko's price. You can make that stricter in Settings, down to 0.25%. The first invested payment also opens your stock account (about 0.002 SOL, paid by the sender).</p></details>
           <details><summary>Do I need a special phone?</summary><p>No. Any Android phone with a Solana wallet app such as Phantom or Solflare. It also works with the wallet built into the Solana Seeker.</p></details>
           <details><summary>Who can use it?</summary><p>Anyone outside the United States. xStocks are not available to US persons.</p></details>
-          <details><summary>Can I try it without money?</summary><p>Yes. The app starts in test mode on Solana devnet, with test USDC and test stock tokens at real CoinGecko prices.</p></details>
+          <details><summary>Can I try it without money?</summary><p>Yes. Turn on test mode in Settings: it runs on Solana devnet, with test USDC and test stock tokens at real CoinGecko prices.</p></details>
         </div>
       </div>
     </section>
@@ -182,6 +184,7 @@
           <p style="margin-top:28px"><a class="btn big" href="download.html"><svg><use href="#android" /></svg>Download for Android<span class="arrow" aria-hidden="true">→</span></a></p>
         </div>
         <div class="cta-phone">
+          <div class="dayo dayo-cta" aria-hidden="true"><img src="assets/dayo/hero.webp" alt="" width="384" height="384" loading="lazy" /></div>
           <div class="iphone" role="img" aria-label="Payday app opening screen">
             <span class="btn-action"></span><span class="btn-vol"></span><span class="btn-power"></span>
             <div class="bezel">
@@ -205,5 +208,6 @@
     </div>
   </footer>
   <p class="disclaimer">Not financial advice. xStocks are tokenized stocks and are not available to US persons. Stock prices can go down as well as up.</p>
+  <script src="dayo.js" defer></script>
 </body>
 </html>

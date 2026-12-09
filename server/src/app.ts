@@ -1,7 +1,9 @@
 // HTTP routes. Dependencies are injected so every route can be tested offline.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { extname, join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Keypair, PublicKey, Transaction, type Connection } from '@solana/web3.js'
 import { AutopayError, autopayLink } from '../../src/core/autopay'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
@@ -52,6 +54,10 @@ export interface AppDeps extends CheckDeps {
   trustProxy?: boolean
   /** Extra Android signing-key fingerprints for assetlinks.json (e.g. the dApp Store release key). */
   androidCerts?: string[]
+  /** Where /download/android sends people: the newest APK (e.g. the EAS build link). */
+  apkUrl?: string
+  /** Serve the landing page (../../site) at / . On by default. */
+  site?: boolean
   /** Sign-in nonces per minute per wallet. */
   nonceLimiter?: MinuteLimiter
 }
@@ -539,6 +545,15 @@ export function createApp(d: AppDeps): Server {
     }
     // Android Digital Asset Links: proves the Payday app (this package, signed with this key) belongs to
     // this domain, so wallets can show it as verified when it connects.
+    if (req.method === 'GET' && url.pathname === '/download/android') {
+      res.writeHead(302, { location: d.apkUrl || 'https://github.com/tomcode1000/payday/releases/latest', 'cache-control': 'no-store' })
+      return res.end()
+    }
+    const page = req.method === 'GET' && d.site !== false ? siteFile(url.pathname) : null
+    if (page) {
+      res.writeHead(200, { 'content-type': page.type, 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+      return res.end(page.body)
+    }
     if (req.method === 'GET' && url.pathname === '/.well-known/assetlinks.json') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' })
       return res.end(JSON.stringify(assetLinks(d.androidCerts)))
@@ -611,6 +626,35 @@ export function assetLinks(extra: string[] = []) {
       target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [...new Set([...ANDROID_CERTS, ...extra])] },
     },
   ]
+}
+
+// The landing page. Only files that exist in site/ at startup are served, looked up by exact path,
+// so a request can never reach outside that folder.
+const SITE_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+}
+let siteFiles: Map<string, { type: string; body: Buffer }> | null = null
+function loadSite() {
+  const files = new Map<string, { type: string; body: Buffer }>()
+  const root = fileURLToPath(new URL('../../site/', import.meta.url))
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, e.name)
+      if (e.isDirectory()) walk(full)
+      else if (SITE_TYPES[extname(e.name)]) files.set('/' + relative(root, full).split(sep).join('/'), { type: SITE_TYPES[extname(e.name)], body: readFileSync(full) })
+    }
+  }
+  if (existsSync(root)) walk(root)
+  return files
+}
+export function siteFile(pathname: string) {
+  siteFiles ??= loadSite()
+  return siteFiles.get(pathname === '/' ? '/index.html' : pathname) ?? null
 }
 
 let iconBytes: Buffer | null = null

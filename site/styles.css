@@ -267,3 +267,39 @@ footer a:hover { color: var(--ink); }
 
 .sub.pitch { max-width: 62ch; margin-left: auto; margin-right: auto; line-height: 1.6; }
 .sub.pitch b { color: var(--ink); }
+
+/* Dayo, the mascot. Floats gently; on the hero he reacts to the notification landing. */
+.dayo { position: absolute; z-index: 3; padding: 0; border: 0; background: none; }
+.dayo img { display: block; width: 100%; height: auto; transform-origin: 50% 92%; filter: drop-shadow(0 16px 16px rgba(6, 60, 38, .26)); animation: dayo-float 3.6s ease-in-out infinite; }
+.dayo::after { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 7%; border-radius: 50%; background: rgba(6, 60, 38, .18); filter: blur(4px); z-index: -1; animation: dayo-shadow 3.6s ease-in-out infinite; }
+button.dayo { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.dayo:focus-visible { outline: 3px solid var(--mint); outline-offset: 6px; border-radius: 24px; }
+.dayo.jump img { animation: dayo-jump .75s cubic-bezier(.3, 1.5, .5, 1), dayo-float 3.6s ease-in-out .75s infinite; }
+.dayo.proud img { animation: dayo-proud .9s cubic-bezier(.3, 1.4, .5, 1), dayo-float 3.6s ease-in-out .9s infinite; }
+@keyframes dayo-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+@keyframes dayo-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.82); opacity: .7; } }
+@keyframes dayo-jump { 0% { transform: translateY(0) scale(1, 1); } 18% { transform: translateY(6px) scale(1.1, .88); } 55% { transform: translateY(-38px) scale(.94, 1.08); } 80% { transform: translateY(3px) scale(1.04, .96); } 100% { transform: translateY(0) scale(1); } }
+@keyframes dayo-proud { 0% { transform: scale(1); } 35% { transform: scale(1.12) rotate(-5deg); } 70% { transform: scale(.98) rotate(2deg); } 100% { transform: scale(1); } }
+
+.dayo-hero { left: -6%; bottom: 3%; width: clamp(130px, 15vw, 240px); }
+.hero.anim .ncard { transition: transform .7s cubic-bezier(.2, 1.35, .4, 1), opacity .45s ease; }
+.hero.anim .ncard.out { transform: translateY(-120%) scale(.96); opacity: 0; transition: transform .5s ease-in, opacity .35s ease-in; }
+.big-stat { position: relative; }
+.dayo-guard { right: -34px; top: -96px; width: 132px; }
+.dayo-guard img { animation-duration: 4.2s; }
+.dayo-cta { left: -4%; bottom: 0; width: clamp(140px, 14vw, 200px); }
+
+@media (max-width: 900px) {
+  .dayo-hero { left: 2%; bottom: 2%; width: 118px; }
+  .dayo-guard { right: -8px; top: -78px; width: 104px; }
+  .dayo-cta { left: 2%; width: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dayo img, .dayo::after, .dayo.jump img, .dayo.proud img { animation: none; }
+  .hero.anim .ncard, .hero.anim .ncard.out { transition: none; transform: none; opacity: 1; }
+}
+.dayo-guard.waiting img { transform: translateY(70px); opacity: 0; animation: none; }
+.dayo.pop img { animation: dayo-pop .8s cubic-bezier(.3, 1.6, .5, 1), dayo-float 4.2s ease-in-out .8s infinite; }
+@keyframes dayo-pop { 0% { transform: translateY(70px); opacity: 0; } 60% { transform: translateY(-10px); opacity: 1; } 100% { transform: translateY(0); } }
+.big-stat { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .dayo-guard.waiting img { transform: none; opacity: 1; } .dayo.pop img { animation: none; } }

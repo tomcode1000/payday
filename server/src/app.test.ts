@@ -492,6 +492,23 @@ describe('payment pages (shareable https link)', () => {
     expect((await call('GET', `/pay?to=${owner}&amount=5&cluster=devnet`)).body.icon).toMatch(/\/icon\.png$/)
   })
 
+  it('serves the landing page and its files, and nothing outside site/', async () => {
+    const { base } = await start()
+    const home = await fetch(`${base}/`)
+    expect(home.headers.get('content-type')).toMatch(/text\/html/)
+    expect(await home.text()).toMatch(/Already invested/)
+    expect((await fetch(`${base}/assets/dayo/paid.webp`)).headers.get('content-type')).toBe('image/webp')
+    expect((await fetch(`${base}/dayo.js`)).status).toBe(200)
+    for (const p of ['/../package.json', '/%2e%2e/server/.env', '/assets/../../README.md']) expect((await fetch(`${base}${p}`)).status).not.toBe(200)
+  })
+
+  it('/download/android sends people to the newest APK', async () => {
+    const { base } = await start({ apkUrl: 'https://expo.dev/artifacts/eas/x.apk' })
+    const res = await fetch(`${base}/download/android`, { redirect: 'manual' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('https://expo.dev/artifacts/eas/x.apk')
+  })
+
   it('serves assetlinks.json so wallets can verify the Payday app, plus any extra signing key', async () => {
     const { base } = await start({ androidCerts: ['AA:BB'] })
     const res = await fetch(`${base}/.well-known/assetlinks.json`)
