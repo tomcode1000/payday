@@ -228,10 +228,10 @@ function Connected() {
         <Card tone="mint">
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
             <Ionicons color={c.greenText} name="flask" size={20} />
-            <T weight="bold">Try a test payment</T>
+            <T weight="bold">Try a test payment (no link)</T>
           </View>
           <T muted size={14}>
-            Get 500 test USDC on devnet, as if a client paid you. Then watch for the notification.
+            Get 500 test USDC on devnet, as if a client paid you without your link. Then invest from the notification in 2 taps.
           </T>
           <Btn busy={paying} icon="send" kind="primary" label="Simulate a client payment" onPress={() => void simulate()} small />
           {payNote ? <T size={13}>{payNote}</T> : null}

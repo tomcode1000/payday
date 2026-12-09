@@ -111,6 +111,23 @@ export function GetPaid() {
     }
   }
 
+  /**
+   * What "Copy" puts on the clipboard: something a person can tap in a chat or email. With invest on the
+   * way in, that is the https payment page (the solana: link inside the QR code is only for wallet
+   * scanners). Without it, it is the wallet address.
+   */
+  async function copyLink() {
+    setNote(null)
+    try {
+      const text = linkReady ? (await api.createInvoice(owner!, apiCluster, amt, what.trim())).url : owner!
+      await Clipboard.setStringAsync(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch (e) {
+      setNote(formatError(e))
+    }
+  }
+
   async function simulate(pay?: 'SOL') {
     setPaying(true)
     setNote(null)
@@ -173,13 +190,8 @@ export function GetPaid() {
         disabled={!url}
         icon={copied ? 'checkmark' : 'copy-outline'}
         kind="soft"
-        label={copied ? 'Copied' : 'Copy payment link'}
-        onPress={() => {
-          if (!url) return
-          void Clipboard.setStringAsync(url)
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1500)
-        }}
+        label={copied ? 'Copied' : linkReady ? 'Copy payment link' : 'Copy wallet address'}
+        onPress={() => void copyLink()}
       />
 
       <View style={{ gap: 8 }}>
