@@ -573,29 +573,31 @@ export function createApp(d: AppDeps): Server {
       return res.end()
     }
     const url = new URL(req.url ?? '/', 'http://local')
+    // HEAD is answered like GET (Node sends no body): link checkers such as the dApp Store portal use it.
+    const isGet = req.method === 'GET' || req.method === 'HEAD'
     if (d.ipLimiter && url.pathname !== '/health' && url.pathname !== '/icon.png' && !d.ipLimiter.take(clientIp(req, d.trustProxy === true))) {
       return json(res, 429, { error: 'Too many requests. Wait a minute.' })
     }
     // Android Digital Asset Links: proves the Payday app (this package, signed with this key) belongs to
     // this domain, so wallets can show it as verified when it connects.
-    if (req.method === 'GET' && url.pathname === '/download/android') {
+    if (isGet && url.pathname === '/download/android') {
       res.writeHead(302, { location: d.apkUrl || 'https://github.com/tomcode1000/payday/releases/latest', 'cache-control': 'no-store' })
       return res.end()
     }
-    const page = req.method === 'GET' && d.site !== false ? siteFile(url.pathname) : null
+    const page = isGet && d.site !== false ? siteFile(url.pathname) : null
     if (page) {
       res.writeHead(200, { 'content-type': page.type, 'cache-control': 'public, max-age=600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
       return res.end(page.body)
     }
-    if (req.method === 'GET' && url.pathname === '/.well-known/assetlinks.json') {
+    if (isGet && url.pathname === '/.well-known/assetlinks.json') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' })
       return res.end(JSON.stringify(assetLinks(d.androidCerts)))
     }
-    if (req.method === 'GET' && url.pathname === '/icon.png') {
+    if (isGet && url.pathname === '/icon.png') {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', ...CORS })
       return res.end(icon())
     }
-    const pageId = req.method === 'GET' ? /^\/i\/([1-9A-HJ-NP-Za-km-z]{10,16})$/.exec(url.pathname)?.[1] : undefined
+    const pageId = isGet ? /^\/i\/([1-9A-HJ-NP-Za-km-z]{10,16})$/.exec(url.pathname)?.[1] : undefined
     if (pageId) {
       // A fresh nonce per page: only our own inline script runs; no other scripts, frames, forms or plugins.
       const scriptNonce = randomBytes(16).toString('base64')

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09T18:13:20.165Z",
-  "tests": 499,
-  "passed": 499,
+  "generatedAt": "2026-12-09T19:04:00.672Z",
+  "tests": 500,
+  "passed": 500,
   "failed": 0,
   "files": 28,
-  "badge": "499 passing",
+  "badge": "500 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,8 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 76,
-      "passed": 76
+      "tests": 77,
+      "passed": 77
     },
     {
       "file": "server/src/auth.test.ts",

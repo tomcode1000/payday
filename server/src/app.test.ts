@@ -548,6 +548,17 @@ describe('payment pages (shareable https link)', () => {
     for (const p of ['/../package.json', '/%2e%2e/server/.env', '/assets/../../README.md']) expect((await fetch(`${base}${p}`)).status).not.toBe(200)
   })
 
+  it('answers HEAD like GET for the site and links (the dApp Store portal checks links with HEAD)', async () => {
+    const { base } = await start({ apkUrl: 'https://expo.dev/artifacts/eas/x.apk' })
+    for (const p of ['/', '/privacy.html', '/terms.html', '/.well-known/assetlinks.json', '/icon.png']) {
+      const res = await fetch(`${base}${p}`, { method: 'HEAD' })
+      expect(res.status, p).toBe(200)
+      expect(await res.text(), p).toBe('')
+    }
+    expect((await fetch(`${base}/download/android`, { method: 'HEAD', redirect: 'manual' })).status).toBe(302)
+    expect((await fetch(`${base}/nope.html`, { method: 'HEAD' })).status).toBe(404)
+  })
+
   it('/download/android sends people to the newest APK', async () => {
     const { base } = await start({ apkUrl: 'https://expo.dev/artifacts/eas/x.apk' })
     const res = await fetch(`${base}/download/android`, { redirect: 'manual' })
