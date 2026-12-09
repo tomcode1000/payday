@@ -10,7 +10,7 @@ import { fromBaseUnits, USDC_DECIMALS } from '@/core/money'
 import { formatError } from '@/features/wallet/util/format-error'
 
 import { api } from '../api'
-import { getPushToken, showPaymentAlert } from '../notifications'
+import { getPushToken, showPaymentAlert, useAlerts } from '../notifications'
 import { useSettings } from '../settings'
 import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useSeekerId, useStocks } from '../use-payday'
 import { SeekerTag } from '../ui/seeker-tag'
@@ -112,6 +112,7 @@ function Connected() {
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, retry: 1 })
   const [paying, setPaying] = useState(false)
   const [payNote, setPayNote] = useState<string | null>(null)
+  const alerts = useAlerts()
 
   // New payment in the log → refresh balances and the ledger.
   // Without a push token (no Firebase yet) the phone shows the payday alert itself.
@@ -211,7 +212,8 @@ function Connected() {
         <Ionicons color={c.onPrimary} name="chevron-forward" size={22} />
       </Pressable>
 
-      <AlertsCard />
+      {/* Only when alerts need turning on; the test alert lives in Settings. */}
+      {alerts.status === 'off' || alerts.status === 'blocked' ? <AlertsCard /> : null}
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Tile href="/invest" icon="wallet" note="Price checked first" title="Invest" />
@@ -226,7 +228,7 @@ function Connected() {
         <Card tone="mint">
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
             <Ionicons color={c.greenText} name="flask" size={20} />
-            <T weight="bold">Try it as a judge</T>
+            <T weight="bold">Try a test payment</T>
           </View>
           <T muted size={14}>
             Get 500 test USDC on devnet, as if a client paid you. Then watch for the notification.

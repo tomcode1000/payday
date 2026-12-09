@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T20:07:30.421Z",
-  "tests": 458,
-  "passed": 458,
+  "generatedAt": "2026-12-09T12:54:18.636Z",
+  "tests": 463,
+  "passed": 463,
   "failed": 0,
-  "files": 25,
-  "badge": "458 passing",
+  "files": 26,
+  "badge": "463 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,8 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 69,
-      "passed": 69
+      "tests": 70,
+      "passed": 70
     },
     {
       "file": "server/src/auth.test.ts",
@@ -70,6 +70,11 @@
       "file": "server/src/watcher.test.ts",
       "tests": 28,
       "passed": 28
+    },
+    {
+      "file": "src/core/addresses.test.ts",
+      "tests": 4,
+      "passed": 4
     },
     {
       "file": "src/core/app-logic.test.ts",

@@ -57,7 +57,7 @@ function SavedTab() {
           <IconBubble name="layers" size={52} />
           <View style={{ flex: 1 }}>
             <T muted size={13}>
-              Total saved
+              Total invested
             </T>
             <T size={28} weight="heavy">
               {money.local(invested)}

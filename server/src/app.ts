@@ -49,6 +49,8 @@ export interface AppDeps extends CheckDeps {
   ipLimiter?: MinuteLimiter
   /** Behind our reverse proxy: take the client IP from the proxy's X-Forwarded-For entry. */
   trustProxy?: boolean
+  /** Extra Android signing-key fingerprints for assetlinks.json (e.g. the dApp Store release key). */
+  androidCerts?: string[]
   /** Sign-in nonces per minute per wallet. */
   nonceLimiter?: MinuteLimiter
 }
@@ -434,7 +436,7 @@ export function createApp(d: AppDeps): Server {
       requireOwner(req, body.owner)
       limit(j, body.owner)
       const stockId = String(body.stockId ?? '')
-      if (!j.cfg.testStocks[stockId]) throw new HttpError(400, `Judge mode supports: ${Object.keys(j.cfg.testStocks).join(', ')}`)
+      if (!j.cfg.testStocks[stockId]) throw new HttpError(400, `Test mode supports: ${Object.keys(j.cfg.testStocks).join(', ')}`)
       const usdc = parseUsdc(body.usdc)
       // The decision uses live mainnet data (Jupiter + CoinGecko); only settlement is on devnet.
       const check = await runCheck(d, stockId, usdc)
@@ -507,12 +509,12 @@ export function createApp(d: AppDeps): Server {
   }
 
   function requireJudge() {
-    if (!d.judge) throw new HttpError(404, 'Judge mode is not configured on this server')
+    if (!d.judge) throw new HttpError(404, 'Test mode is not configured on this server')
     return d.judge
   }
 
   function limit(j: NonNullable<AppDeps['judge']>, owner: string) {
-    if (j.limiter && !j.limiter.take(owner)) throw new HttpError(429, 'Daily judge-mode limit reached for this wallet.')
+    if (j.limiter && !j.limiter.take(owner)) throw new HttpError(429, 'Daily test-mode limit reached for this wallet.')
     if (j.globalLimiter && !j.globalLimiter.take('all')) throw new HttpError(429, 'Test mode is busy today. Try again tomorrow.')
   }
 
@@ -532,6 +534,12 @@ export function createApp(d: AppDeps): Server {
     const url = new URL(req.url ?? '/', 'http://local')
     if (d.ipLimiter && url.pathname !== '/health' && url.pathname !== '/icon.png' && !d.ipLimiter.take(clientIp(req, d.trustProxy === true))) {
       return json(res, 429, { error: 'Too many requests. Wait a minute.' })
+    }
+    // Android Digital Asset Links: proves the Payday app (this package, signed with this key) belongs to
+    // this domain, so wallets can show it as verified when it connects.
+    if (req.method === 'GET' && url.pathname === '/.well-known/assetlinks.json') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' })
+      return res.end(JSON.stringify(assetLinks(d.androidCerts)))
     }
     if (req.method === 'GET' && url.pathname === '/icon.png') {
       res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400', ...CORS })
@@ -588,6 +596,19 @@ export function originOf(req: IncomingMessage, publicUrl?: string): string {
   if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) throw new HttpError(400, 'Bad host')
   const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https' ? 'https' : 'http'
   return `${proto}://${host}`
+}
+
+/** The Payday Android app and its signing-key fingerprint (the EAS build key; add the dApp Store key if it differs). */
+export const ANDROID_PACKAGE = 'com.toleexxzy.payday'
+export const ANDROID_CERTS = ['F3:0D:03:25:8B:BB:C0:C1:BC:FA:D1:4D:99:C1:7D:14:5B:85:75:A5:13:51:85:E9:8D:D1:D3:75:2D:52:CA:1D']
+
+export function assetLinks(extra: string[] = []) {
+  return [
+    {
+      relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'],
+      target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [...new Set([...ANDROID_CERTS, ...extra])] },
+    },
+  ]
 }
 
 let iconBytes: Buffer | null = null

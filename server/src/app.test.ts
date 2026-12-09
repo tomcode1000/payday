@@ -483,6 +483,16 @@ describe('payment pages (shareable https link)', () => {
     expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(1000)
     expect((await call('GET', `/pay?to=${owner}&amount=5&cluster=devnet`)).body.icon).toMatch(/\/icon\.png$/)
   })
+
+  it('serves assetlinks.json so wallets can verify the Payday app, plus any extra signing key', async () => {
+    const { base } = await start({ androidCerts: ['AA:BB'] })
+    const res = await fetch(`${base}/.well-known/assetlinks.json`)
+    expect(res.headers.get('content-type')).toBe('application/json')
+    const [link] = (await res.json()) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[]
+    expect(link.target.package_name).toBe('com.toleexxzy.payday')
+    expect(link.target.sha256_cert_fingerprints).toHaveLength(2)
+    for (const f of link.target.sha256_cert_fingerprints.slice(0, 1)) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
+  })
 })
 
 describe('pay with any token (routes)', () => {

@@ -66,6 +66,7 @@ const app = createApp({
   ipLimiter: new MinuteLimiter(Number(env.IP_PER_MINUTE ?? 120)),
   nonceLimiter: new MinuteLimiter(5),
   trustProxy: env.TRUST_PROXY === '1',
+  androidCerts: (env.ANDROID_CERT_SHA256 ?? '').split(',').map((x) => x.trim()).filter(Boolean),
   seeker: makeSeekerLookup(mainnetSeekerSources(env.MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com')),
   judge: judgeCfg && {
     cfg: judgeCfg,

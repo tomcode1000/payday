@@ -149,7 +149,7 @@ export function Welcome() {
             </T>
           ) : null}
           <T align="center" muted size={13}>
-            Opens Phantom, Solflare or your Seeker wallet. Starts in test mode, no real money.
+            Opens Phantom, Solflare or your Seeker wallet. Want to try it first? Turn on test mode in Settings.
           </T>
         </>
       }

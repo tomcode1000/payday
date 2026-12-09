@@ -8,9 +8,12 @@ import type { PropsWithChildren, ReactNode } from 'react'
 
 import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
+import { API_URL } from '@/features/payday/config'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Payday', uri: 'payday://payday' }
+// Wallets check this https domain's /.well-known/assetlinks.json against the installed app, so they can
+// show Payday as verified instead of warning that it may be impersonating another app.
+const identity: AppIdentity = API_URL.startsWith('https://') ? { name: 'Payday', uri: API_URL, icon: '/icon.png' } : { name: 'Payday', uri: 'payday://payday' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 

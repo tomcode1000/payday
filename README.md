@@ -123,7 +123,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 For judges who want to try everything with a test wallet and no money:
 
-1. The app starts in **Test mode** on Solana devnet (Settings → Network → Test mode). Every screen shows a "Test mode" label.
+1. The app starts on mainnet (real money). Switch to **Test mode** in Settings → Network: it runs on Solana devnet, every screen shows a "Test mode" label, and Home gets a **Try a test payment** card.
 2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
 3. **Pay with SOL instead of USDC:** tap **Simulate the client paying in SOL** to see the SOL amount at CoinGecko's live price. To see SOL actually move, share the payment page, pick **SOL**, and pay from a second devnet wallet (free devnet SOL at [faucet.solana.com](https://faucet.solana.com)).
 4. **Notification payment (two taps):** with it Off, **Simulate the client paying**: 500 test USDC arrives, the push asks *"Invest 10% ($50) in stocks? Payday checks the price first."*, tap **Invest 10%**, then **Buy**, and approve. The server pays the fee, so you need no devnet SOL.

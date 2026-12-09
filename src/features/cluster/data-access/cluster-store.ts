@@ -35,12 +35,13 @@ interface StoredClusterState {
   clusters?: StoredCluster[]
 }
 
-const DEFAULT_CLUSTER_ID = 'solana:devnet' as SolanaClusterId
+// Real money is the default; test mode (devnet) is one switch away in Settings.
+const DEFAULT_CLUSTER_ID = 'solana:mainnet' as SolanaClusterId
 
 export const DEFAULT_CLUSTERS = [
   {
     id: 'solana:devnet' as SolanaClusterId,
-    label: 'Devnet (Judge mode)',
+    label: 'Devnet (test mode)',
     url: 'https://api.devnet.solana.com',
   },
   {

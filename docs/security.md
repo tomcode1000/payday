@@ -67,3 +67,6 @@ client, the dependencies and the full git history. Each fix has a test; the file
 - Production: set `BIND_HOST=127.0.0.1` so only Caddy (HTTPS) can reach the server, and keep `server/.env`
   `chmod 600`. The session secret is created automatically in `server/data/session-secret`, or set `SESSION_SECRET`.
 - Never put a mainnet key in `JUDGE_TREASURY_SECRET`: it is a devnet test treasury.
+- Wallet verification: the server serves `/.well-known/assetlinks.json` for the app's package and signing key, so
+  wallets can show Payday as verified. If the dApp Store build is signed with a different key, add its SHA-256
+  fingerprint to `ANDROID_CERT_SHA256` in `server/.env`.
