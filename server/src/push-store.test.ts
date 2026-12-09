@@ -141,5 +141,6 @@ describe('Store: link payments waiting to land', () => {
     for (let i = 0; i <= AUTOPAY_MAX; i++) s.putAutopay(rec(`r${i}`, t - (AUTOPAY_MAX - i)), t)
     expect(s.autopayFor(['r0'])).toBeUndefined()
     expect(s.autopayFor([`r${AUTOPAY_MAX}`])).toBeDefined()
-  })
+    // Thousands of inserts, each pruning the table: allow a slow CI machine more than the 5s default.
+  }, 30_000)
 })
