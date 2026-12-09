@@ -319,3 +319,19 @@ button.dayo:focus-visible { outline: 3px solid var(--mint); outline-offset: 6px;
 .legal li { margin: 6px 0; }
 .legal a { color: var(--green); }
 .legal .updated { font-size: 14px; margin-bottom: 24px; }
+
+/* Research section */
+.research-card .rc-head { display: flex; justify-content: space-between; align-items: center; color: var(--green); font-size: 13px; letter-spacing: .3px; text-transform: uppercase; }
+.research-card .rc-head span { color: var(--muted); text-transform: none; letter-spacing: 0; }
+.research-card .rc-line { font-weight: 700; font-size: 18px; margin: 10px 0 6px; }
+.rc-steps { list-style: none; padding: 0; margin: 0; }
+.rc-steps li { display: flex; gap: 10px; padding: 8px 0; }
+.rc-steps i { font-style: normal; color: var(--green); font-weight: 700; }
+.rc-steps b { display: block; font-size: 14px; }
+.rc-steps small { color: var(--muted); }
+/* Home-screen widget mock */
+.widget-mock { margin-top: 28px; width: 270px; border-radius: 26px; padding: 18px 20px; color: #fff; background: linear-gradient(135deg, #0E7A4E, #063F28); box-shadow: 0 18px 40px rgba(6, 63, 40, .25); display: flex; flex-direction: column; gap: 2px; }
+.widget-mock .wm-t { color: #3BE89E; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.widget-mock b { font-size: 24px; font-weight: 800; }
+.widget-mock .wm-s { color: #CDEFDF; font-weight: 500; }
+.widget-mock small { color: #A7D8C1; margin-top: 10px; }
