@@ -1,4 +1,4 @@
-// Ledger: what you saved (and what it's worth now), and what you skipped
+// Ledger: what you invested (and what it's worth now), and what you skipped
 // (and what it would be worth). Prices come from CoinGecko.
 
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -66,7 +66,7 @@ function SavedTab() {
               <T color={gain >= 0 ? c.greenText : c.red} size={14} weight="semibold">{`Worth ${money.local(worth)} now · ${pct(gain, 1)}`}</T>
             ) : (
               <T muted size={13}>
-                Your first save shows up here.
+                Your first investment shows up here.
               </T>
             )}
           </View>
@@ -176,7 +176,7 @@ function SkippedTab() {
   const stock = useStocks().data?.stocks.find((x) => x.id === s.stockId)
 
   if (ledger.isLoading) return <LoadingState note="Pricing what you skipped with CoinGecko." title="Getting your ledger…" />
-  if (ledger.error) return <T color={c.red}>Couldn't load the ledger. Pull down to retry.</T>
+  if (ledger.error) return <T color={c.red}>Couldn&apos;t load the ledger. Pull down to retry.</T>
   const items = ledger.data?.items ?? []
   if (items.length === 0) return <EmptyPayments />
 

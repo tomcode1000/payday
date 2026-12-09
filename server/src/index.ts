@@ -50,6 +50,7 @@ const watcher = new Watcher({
   chains,
   usdcMint: { mainnet: USDC_MINT, devnet: judgeCfg?.testUsdcMint.toBase58() ?? USDC_MINT },
   localText: async (usd, currency) => formatLocal(usd, await cg.fiatRate(currency), currency),
+  stockName: async (id) => (await cg.listStocks()).find((s) => s.id === id)?.name,
   log: (m) => console.log(m),
 })
 

@@ -12,7 +12,7 @@ A native Android app for Solana Seeker (and any Android phone), built for [Long 
 [![Jupiter](https://img.shields.io/badge/swaps-Jupiter-19FB9B)](#how-solana-is-used)
 [![Expo](https://img.shields.io/badge/app-Expo%20%2F%20React%20Native-000020)](#run-it)
 
-**Demo video:** coming before submission · **APK:** coming as a GitHub release
+**Website:** [payday.54-255-109-186.sslip.io](https://payday.54-255-109-186.sslip.io) · **APK:** [download for Android](https://payday.54-255-109-186.sslip.io/download/android) · **Demo video:** coming before submission
 
 ## For judges
 
@@ -21,7 +21,7 @@ Every claim below links to evidence you can check yourself.
 | Claim | Evidence |
 |---|---|
 | One client payment arrives already invested, and it works on mainnet | A $100 link payment to a brand-new address, **simulated on Solana mainnet** (nothing signed or sent): the freelancer ends with **$90 USDC + 0.0137 SPYx**, above Jupiter's quoted minimum. [Saved run](docs/runs/2026-12-08-autopay-mainnet-simulation.json) · [code](server/src/autopay.ts) |
-| It runs end to end today (judge mode) | A real devnet link payment: 450 test USDC + 0.069 test SPYx landed, the memo `payday:auto:v1:<terms hash>` read back from the chain, and the watcher logged it as invested. [Explorer](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet) · [saved run](docs/runs/2026-12-08-autopay-devnet-link-payment.json) |
+| It runs end to end today (test mode) | A real devnet link payment: 450 test USDC + 0.069 test SPYx landed, the memo `payday:auto:v1:<terms hash>` read back from the chain, and the watcher logged it as invested. [Explorer](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet) · [saved run](docs/runs/2026-12-08-autopay-devnet-link-payment.json) |
 | Only the wallet owner can change their settings; the repo was security-reviewed | Wallet sign-in (one free signature, ed25519 checked against a one-time nonce, HMAC session bound to the wallet) guards settings, recorded buys, payment pages and test mode. Per-client rate limits, a treasury-wide daily cap, a strict CSP on the payment page, and a full git-history secret scan. 9 findings fixed, each with a test. [Security review](docs/security.md) · [auth tests](server/src/auth.test.ts) |
 | Clients see a verified Seeker name, not an address | The payment page and the wallet say **"Pay alice.skr"** with a **Verified Seeker owner** badge, both read from Solana mainnet with Solana Mobile's own `skr-domain` and `skr-genesis-token` packages, never typed in. Live check: `alice.skr` resolved, Genesis Token found, in 1.3 s. [Saved run](docs/runs/2026-12-08-seeker-identity.json) · [code](server/src/seeker.ts) · [rule + tests](src/core/seeker.test.ts) |
 | Clients can pay with any token they hold, and it still works on mainnet | The same link, paid with **SOL, BONK or JUP**: one mainnet transaction converts the token to exactly the payment (Jupiter ExactOut), then splits it. Simulated on Solana mainnet, nothing signed or sent: the freelancer ends with exactly the USDC share plus the stock above Jupiter's minimum (up to 1190 of 1232 bytes). [SOL $500](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-sol.json) · [BONK $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-bonk.json) · [JUP $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-jup.json) · [code](server/src/convert.ts) |
@@ -34,7 +34,7 @@ Every claim below links to evidence you can check yourself.
 | CoinGecko data is at the core, not decoration | [How the CoinGecko API is used](#how-the-coingecko-api-is-used) · [client](server/src/coingecko.ts) |
 | The price check behind every investment is recorded on Solana | Link payments write `payday:auto:v1:<sha256 of the checked terms>` in a Memo ([example](https://explorer.solana.com/tx/4B9Jy6AYtVi96cWrbibvtn9crR2pVy4qj73uiSnB9MfySzFDTH1QVVtUvNWmNPapkR2sHbsWd1je2MFAHfZQaebG?cluster=devnet)); notification buys write `payday:v1:<hash>` ([code](server/src/judge.ts)). |
 | The API key never ships in the APK | Every CoinGecko call goes through [our server](server/src/coingecko.ts); the app only talks to it. [`.env.example`](server/.env.example) has no real keys. |
-| Judges can run the full flow without real money | [Judge mode](#judge-mode-devnet): a real devnet flow with test tokens; the server pays the fees. |
+| Judges can run the full flow without real money | [Test mode](#test-mode-devnet) (Settings → Network): a real devnet flow with test tokens; the server pays the fees. |
 
 ### What is live and what is simulated
 
@@ -42,19 +42,19 @@ Every claim below links to evidence you can check yourself.
 |---|---|
 | CoinGecko prices, tokenized-stock list, local currency, history | **Live** (CoinGecko API) |
 | Fair-price check against real Jupiter quotes | **Live** (Solana mainnet quotes) |
-| Link payments that invest on the way in (Solana Pay transaction requests) | **Devnet: live** in judge mode. **Mainnet: built and simulated** against live mainnet state; not yet run with real money |
+| Link payments that invest on the way in (Solana Pay transaction requests) | **Devnet: live** in test mode. **Mainnet: built and simulated** against live mainnet state; not yet run with real money |
 | `.skr` name and Seeker Genesis Token on the payment page, the wallet prompt and the app's home screen | **Live**, read from mainnet (needs the freelancer's wallet to have a `.skr` name or a Genesis Token) |
 | Paying a link with another token (SOL, BONK, JUP, WIF, JTO or any token CoinGecko prices) | **Mainnet: built and simulated** (SOL, BONK, JUP). **Devnet: live** with devnet SOL, converted at CoinGecko's live SOL price (test mode has no swap venue) |
-| Mainnet buys from the notification (xStocks via Jupiter) | **Live**: real money, signed in your own wallet |
-| Judge mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
-| "A client paid you" in Judge mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
-| App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", rule settings | Built; on-device testing in progress |
+| Mainnet buys from the notification (xStocks via Jupiter) | **Built and simulated** on mainnet through the live server on 9 Dec (price check "buy", Jupiter swap succeeds; nothing signed). Real buys are signed in your own wallet |
+| Test mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
+| "A client paid you" in test mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
+| App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
 | Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
 | NFC tap-to-pay | 🚧 not built |
 
 ## The problem
 
-Millions of people outside the US are paid in USDC: freelancers, remote workers, creators. Most cannot open a US brokerage account. Tokenized stocks on Solana (xStocks: S&P 500, Nasdaq, Apple, Nvidia, gold and more) fix access: anyone outside the US can hold them in a normal wallet. But nobody makes saving into them a habit, so the money sits in USDC or gets spent.
+Millions of people outside the US are paid in USDC: freelancers, remote workers, creators. Most cannot open a US brokerage account. Tokenized stocks on Solana (xStocks: S&P 500, Nasdaq, Apple, Nvidia, gold and more) fix access: anyone outside the US can hold them in a normal wallet. But nobody makes investing in them a habit, so the money sits in USDC or gets spent.
 
 Buying them is also easy to get wrong. These tokens trade around the clock in pools of very different depth, and the best on-chain route can be far above the real market price. Our live run found 7 of the 25 biggest stocks overcharging at that moment, including a 12.4% markup and an 8× broken pool.
 
@@ -107,7 +107,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 ## How Solana Mobile is used
 
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
-- Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), working with Seed Vault, Phantom, Solflare and the test wallets.
+- Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), tested on an Android phone with a standard Solana wallet app. Phantom, Solflare and the Seeker's Seed Vault speak the same protocol; we have not tested on a Seeker device yet.
 - **Seeker identity:** the freelancer's `.skr` name and Seeker Genesis Token, read from Solana mainnet with [`@solana-mobile/skr-domain`](https://www.npmjs.com/package/@solana-mobile/skr-domain) and [`@solana-mobile/skr-genesis-token`](https://www.npmjs.com/package/@solana-mobile/skr-genesis-token). Clients see *"Pay tolu.skr"* on the payment page, in their wallet's prompt ("Pay $500 to tolu.skr: …") and in the shared message, with a **Verified Seeker owner** badge when the wallet holds a Genesis Token: proof the person is a real Seeker owner, not an address someone pasted. The name shown is the wallet's chosen primary name (verified to still be owned by it), or else its only `.skr` name, and only if that name is non-transferable and owned by the wallet, so a name someone sent to the wallet is never shown. Names are cleaned and HTML-escaped, lookups are cached, time-limited and capped per minute, and a failed lookup just shows the address. ([`seeker.ts`](server/src/seeker.ts))
 - Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen). NFC tap-to-pay is 🚧 not built.
 
@@ -119,7 +119,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 - **Buys from the notification:** Jupiter quotes and swap transactions into xStocks on mainnet, signed by the user's wallet.
 - **Proof:** every investment carries a Memo with the hash of the checked terms; the watcher matches link payments by their reference key and checks the balances that actually landed.
 
-## Judge mode (devnet)
+## Test mode (devnet)
 
 For judges who want to try everything with a test wallet and no money:
 
@@ -170,7 +170,7 @@ src/core/        rules shared by app and server: fair price, market hours, split
 src/app/         Expo Router screens: home, invest, get-paid, settings
 src/features/payday/  Payday app: server client, settings, wallet signing, notifications, screens
 src/features/    template features kept: wallet, cluster, settings shell
-server/src/      CoinGecko proxy, Jupiter, payment watcher, push, Judge mode, HTTP routes
+server/src/      CoinGecko proxy, Jupiter, payment watcher, push, test mode, HTTP routes
 eval/            offline evals + saved CoinGecko data
 docs/            eval write-up, testing guide, saved live runs, test summary
 ```

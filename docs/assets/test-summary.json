@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09T13:20:53.909Z",
-  "tests": 470,
-  "passed": 470,
+  "generatedAt": "2026-12-09T13:29:17.339Z",
+  "tests": 471,
+  "passed": 471,
   "failed": 0,
   "files": 26,
-  "badge": "470 passing",
+  "badge": "471 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -53,8 +53,8 @@
     },
     {
       "file": "server/src/push-store.test.ts",
-      "tests": 18,
-      "passed": 18
+      "tests": 19,
+      "passed": 19
     },
     {
       "file": "server/src/rate-limit.test.ts",

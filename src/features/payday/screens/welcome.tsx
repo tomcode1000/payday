@@ -49,7 +49,7 @@ export function NotificationPreview({ alert = LINK_ALERT }: { alert?: { title: s
 // card by itself until the user swipes or taps a dot.
 const WAYS = [
   { title: 'When a client pays through your link', alert: LINK_ALERT, note: "Nothing to do: it's already invested." },
-  { title: 'Paid any other way? Invest in 2 taps', alert: TAP_ALERT, note: 'Tap Invest, then approve in your wallet.' },
+  { title: 'Paid any other way? Invest in 2 taps', alert: TAP_ALERT, note: 'Tap Invest, then Buy, and approve in your wallet.' },
 ]
 
 function WaysCarousel() {

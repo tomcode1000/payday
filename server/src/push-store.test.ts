@@ -31,6 +31,11 @@ describe('paymentPush', () => {
   it('omits the local part when not given', () => {
     const m = paymentPush({ pushToken: TOKEN, amount: 1_000_000n, decimals: 6, saveAmount: 100_000n, percentBps: 1000, signature: 's', cluster: 'mainnet' })
     expect(m.title).toBe('You got paid $1')
+    expect(m.body).toBe('Invest 10% ($0.1) in stocks? Payday checks the price first.')
+  })
+  it('names the stock when it is known, like the link-payment push', () => {
+    const m = paymentPush({ pushToken: TOKEN, amount: 500_000_000n, decimals: 6, saveAmount: 50_000_000n, percentBps: 1000, signature: 's', cluster: 'mainnet', stockName: 'SP500 xStock' })
+    expect(m.body).toBe('Invest 10% ($50) in SP500 xStock? Payday checks the price first.')
   })
 })
 

@@ -25,6 +25,7 @@ export async function setupNotifications() {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('payments', {
       name: 'Payments',
+      // eslint-disable-next-line import/namespace -- exported at runtime; the import plugin misreads the re-export
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 200, 100, 200],
     })
@@ -78,6 +79,8 @@ export function useAlerts() {
     setStatus(p.granted ? 'on' : p.canAskAgain ? 'off' : 'blocked')
   }, [])
   useEffect(() => {
+    // Reads the permission once on mount (async, from the OS), then again whenever the app comes back.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh()
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void refresh()

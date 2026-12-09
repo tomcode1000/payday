@@ -60,7 +60,7 @@ notification buys, `payday:auto:v1:<terms hash>` for link payments), so every in
   ([docs/runs/2026-12-08-autopay-mainnet-simulation.json](runs/2026-12-08-autopay-mainnet-simulation.json)).
   A brand-new freelancer address received $90 USDC and 0.0137 SPYx from one $100 client payment, above
   Jupiter's quoted minimum.
-- Devnet: a real link payment in judge mode
+- Devnet: a real link payment in test mode
   ([docs/runs/2026-12-08-autopay-devnet-link-payment.json](runs/2026-12-08-autopay-devnet-link-payment.json)),
   with the memo and balances read back from the chain.
 - Tests: split maths, link format, both transaction builders, the routes, and the watcher's checks

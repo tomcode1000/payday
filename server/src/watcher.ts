@@ -17,6 +17,8 @@ export interface WatcherDeps {
   usdcMint: Record<Cluster, string>
   /** Optional local-currency text for the push title, e.g. "₦750,000". */
   localText?: (usd: number, currency: string) => Promise<string | undefined>
+  /** Optional stock name for the push body, e.g. "SP500 xStock". */
+  stockName?: (stockId: string) => Promise<string | undefined>
   now?: () => number
   log?: (msg: string) => void
 }
@@ -117,6 +119,8 @@ export class Watcher {
         if (save === 0n || !reg.pushToken) continue
         const usd = Number(pay.amount) / 10 ** pay.decimals
         const localText = reg.currency !== 'usd' ? await this.d.localText?.(usd, reg.currency).catch(() => undefined) : undefined
+        const stockId = [...reg.basket].sort((a, b) => b.weightBps - a.weightBps)[0]?.stockId
+        const stockName = stockId ? await this.d.stockName?.(stockId).catch(() => undefined) : undefined
         const msg = paymentPush({
           pushToken: reg.pushToken,
           amount: pay.amount,
@@ -126,6 +130,7 @@ export class Watcher {
           signature: pay.signature,
           cluster,
           localText,
+          stockName,
         })
         const res = await this.d.pusher.send(msg)
         this.d.store.log({ kind: 'push', owner, cluster, signature: pay.signature, detail: res, atMs: this.now() })

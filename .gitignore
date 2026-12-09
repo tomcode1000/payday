@@ -44,3 +44,8 @@ app-example
 
 # server runtime data
 server/data/
+
+# AI coding-assistant skill files from the starter template (kept locally, not part of Payday)
+.claude/
+.agents/
+skills-lock.json

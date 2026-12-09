@@ -1,4 +1,4 @@
-// Home: your money, the latest payment, and the four doors (Save, Get paid, Ledger, Settings).
+// Home: your money, the latest payment, and the four doors (Invest, Get paid, Ledger, Settings).
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'

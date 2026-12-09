@@ -1,4 +1,4 @@
-// Save flow: amount → price check → verdict (fair / high / stopped) → wallet → saved.
+// Invest flow: amount → price check → verdict (fair / high / stopped) → wallet → invested.
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -73,7 +73,7 @@ export function Save() {
       <Screen back footer={<Btn disabled={!ok} label="Check price" onPress={() => setChecking(true)} />} title="Invest">
         {payment ? <Pill icon="cash" label={`You got paid ${money.local(Number(fromBaseUnits(payment, USDC_DECIMALS)))} · investing ${bps / 100}%`} /> : null}
         <H1 align="center" style={{ marginTop: 8 }}>
-          How much do you want to save?
+          How much do you want to invest?
         </H1>
         <T align="center" muted>
           Payday checks the real market price before you buy.

@@ -24,6 +24,8 @@ export function paymentPush(opts: {
   signature: string
   cluster: string
   localText?: string
+  /** The stock the user invests in, e.g. "SP500 xStock"; "stocks" if unknown. */
+  stockName?: string
 }): PushMessage {
   const got = fromBaseUnits(opts.amount, opts.decimals)
   const save = fromBaseUnits(opts.saveAmount, opts.decimals)
@@ -31,7 +33,7 @@ export function paymentPush(opts: {
   return {
     to: opts.pushToken,
     title: `You got paid $${got}${opts.localText ? ` (${opts.localText})` : ''}`,
-    body: `Invest ${pct}% ($${save}) in stocks? Payday checks the price first.`,
+    body: `Invest ${pct}% ($${save}) in ${opts.stockName || 'stocks'}? Payday checks the price first.`,
     data: { kind: 'payment', signature: opts.signature, amount: opts.amount.toString(), save: opts.saveAmount.toString(), cluster: opts.cluster },
     categoryId: 'payday',
     channelId: 'payments',

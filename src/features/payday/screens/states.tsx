@@ -30,7 +30,7 @@ export function EmptyPayments() {
         No payments yet
       </H1>
       <T align="center" muted>
-        When a client pays you in USDC, it shows up here and Payday asks if you want to save some.
+        When a client pays you in USDC, it shows up here and Payday asks if you want to invest some.
       </T>
       <Btn icon="qr-code" label="Show my payment code" onPress={() => router.push('/get-paid')} />
     </View>
@@ -42,7 +42,7 @@ export function OfflineState({ onRetry, detail }: { onRetry: () => void; detail?
     <View style={{ gap: 16, paddingVertical: 32 }}>
       <StatusMark kind="stop" />
       <H1 align="center" style={{ fontSize: 26 }}>
-        Can't reach Payday
+        Can&apos;t reach Payday
       </H1>
       <T align="center" muted>
         Check your internet connection, then try again. Your money is safe in your wallet either way.

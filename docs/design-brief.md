@@ -8,7 +8,7 @@ When a freelancer gets paid in USDC (a digital dollar) on Solana, Payday sends a
 
 ## Who it's for
 
-Freelancers and remote workers, often in Nigeria, Kenya, the Philippines or Brazil, who are paid by clients in USDC. Their local currency loses value, US stocks are hard to buy where they live, and saving is a decision they never get around to. Payday puts that decision in the one moment they feel rich: payday.
+Freelancers and remote workers, often in Nigeria, Kenya, the Philippines or Brazil, who are paid by clients in USDC. Their local currency loses value, US stocks are hard to buy where they live, and investing is a decision they never get around to. Payday puts that decision in the one moment they feel rich: payday.
 
 ## What makes it different (the design should carry these)
 
@@ -59,7 +59,7 @@ Calm, trustworthy, a little warm. Closer to a good bank than to a crypto app. Pl
 - A big "Download APK" button, plus a QR code to scan from a computer to get it on your phone.
 - **Install in 3 steps:** download → allow install from your browser → open Payday.
 - **Requirements:** Android phone, plus a Solana wallet app (Phantom or Solflare).
-- **"Try it without money" box:** the app starts in Judge mode with test money.
+- **"Try it without money" box:** turn on test mode in Settings to try it with test money.
 - **Coming soon:** Solana dApp Store badge.
 - Version number and release notes, small.
 
@@ -67,7 +67,7 @@ Calm, trustworthy, a little warm. Closer to a good bank than to a crypto app. Pl
 
 | # | Screen | What's on it |
 |---|---|---|
-| 1 | **Welcome / connect** | One-line promise, short explainer, "Connect wallet" button, note "Starts in test mode, no real money" |
+| 1 | **Welcome / connect** | One-line promise, short explainer, "Connect wallet" button, note "Want to try it first? Turn on test mode in Settings." |
 | 2 | **Payday notification** | Android notification, collapsed and expanded with the 3 buttons; also shown on the lock screen. The most important frame. |
 | 3 | **Home** | Total money in local currency (cash + stocks), list of stocks held, "Get paid" and "Invest now" buttons, Skipped ledger card, recent payments (each with an Invest button), test-mode label |
 | 4 | **Invest: amount + checking** | "You got paid ₦725,000. Investing 10%", amount field, chosen stock, "Checking the price…" state |

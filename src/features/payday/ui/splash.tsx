@@ -3,15 +3,16 @@
 // It waits until the app is ready (fonts, and a returning user's wallet
 // restored) so nobody sees the welcome screen flash.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text } from 'react-native'
 
 import { F, Logo } from './kit'
 
 export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
-  const scale = useRef(new Animated.Value(0.86)).current
-  const fade = useRef(new Animated.Value(1)).current
-  const word = useRef(new Animated.Value(0)).current
+  // Created once and kept for the component's life (state, not refs, so they are safe to read while rendering).
+  const [scale] = useState(() => new Animated.Value(0.86))
+  const [fade] = useState(() => new Animated.Value(1))
+  const [word] = useState(() => new Animated.Value(0))
   const [settled, setSettled] = useState(false)
 
   useEffect(() => {
