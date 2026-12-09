@@ -81,7 +81,7 @@ Payday has one promise: **every payment invests a slice in US stocks, at a fair 
 ### The fair-price check (both ways)
 
 - within 1% of CoinGecko's price: **buy**;
-- more than 1% over: **wait** ("you'd pay 12.4% above the market");
+- more than 1% over (the default price guard; each user can set it from 0.25% to 3% in Settings): **wait** ("you'd pay 12.4% above the market");
 - 25%+ off any real price, CoinGecko data over 10 minutes old, or price impact over 2%: **blocked**;
 - market shut: the move since the last close is **explained, never held against you** ([why](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen)).
 

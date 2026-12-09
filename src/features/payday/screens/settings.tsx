@@ -7,7 +7,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { CURRENCY_CHOICES, PERCENT_CHOICES } from '@/core/app-logic'
-import { MAX_PREMIUM_BPS, PREMIUM_CHOICES_BPS, premiumLimitBps } from '@/core/fair-price'
+import { DEFAULT_PREMIUM_BPS, PREMIUM_CHOICES_BPS, premiumLimitBps } from '@/core/fair-price'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
@@ -154,7 +154,7 @@ export function Settings() {
         />
       </Section>
 
-      <Section icon="shield-checkmark" note={`The most Payday will pay above CoinGecko's price. If a buy costs more, Payday waits. ${MAX_PREMIUM_BPS / 100}% is the most we allow.`} title="Price guard">
+      <Section icon="shield-checkmark" note={`The most Payday will pay above CoinGecko's price. If a buy costs more, Payday waits. We advise ${DEFAULT_PREMIUM_BPS / 100}%; above that you accept a worse price than the market.`} title="Price guard">
         <Segmented
           onChange={(k) => updateSettings({ maxPremiumBps: Number(k) })}
           options={PREMIUM_CHOICES_BPS.map((b) => ({ key: String(b), label: `${b / 100}%` }))}

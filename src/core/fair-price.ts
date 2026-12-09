@@ -48,17 +48,18 @@ export const DEFAULT_LIMITS: FairPriceLimits = {
 }
 
 /**
- * The price guard each user can set: the most Payday may pay above CoinGecko's price. Users can make it
- * stricter, never looser than the advised 1% (DEFAULT_LIMITS.maxSpotPremium).
+ * The price guard each user can set: the most Payday may pay above CoinGecko's price. The advised
+ * default is 1% (DEFAULT_LIMITS.maxSpotPremium); users can go stricter, or accept up to 3%.
  */
-export const MAX_PREMIUM_BPS = 100
+export const DEFAULT_PREMIUM_BPS = 100
+export const MAX_PREMIUM_BPS = 300
 export const MIN_PREMIUM_BPS = 10
-export const PREMIUM_CHOICES_BPS = [25, 50, 75, 100] as const
+export const PREMIUM_CHOICES_BPS = [25, 50, 100, 200, 300] as const
 
-/** Any input becomes a guard between 0.1% and 1%; missing or invalid means the advised 1%. */
+/** Any input becomes a guard between 0.1% and 3%; missing or invalid means the advised 1%. */
 export function premiumLimitBps(bps: unknown): number {
   const n = Math.round(Number(bps))
-  if (bps == null || !Number.isFinite(n)) return MAX_PREMIUM_BPS
+  if (bps == null || !Number.isFinite(n)) return DEFAULT_PREMIUM_BPS
   return Math.min(MAX_PREMIUM_BPS, Math.max(MIN_PREMIUM_BPS, n))
 }
 

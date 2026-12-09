@@ -10,7 +10,7 @@ client, the dependencies and the full git history. Each fix has a test; the file
 - **The client sees exactly what they pay.** A link payment is one Solana Pay transaction request. The
   wallet shows the amount and the split before signing, and the server re-runs the fair-price check at that moment.
   A client-supplied quote is never trusted ([`app.ts`](../server/src/app.ts), `POST /swap` and `POST /pay`).
-- **Bad prices are refused.** A price more than 1% over CoinGecko is held, and blocked above 2% price impact,
+- **Bad prices are refused.** A price more than 1% over CoinGecko is held (each user's price guard, 0.25% to 3%, enforced by the server), and blocked above 2% price impact,
   with data older than 10 minutes, or when a pool is more than 25% off. A conversion more than 2% worse is
   refused ([`fair-price.ts`](../src/core/fair-price.ts), [`pay-with.ts`](../src/core/pay-with.ts)).
 - **The only server key is a devnet test treasury.** It pays test-mode fees and mints test tokens. It can

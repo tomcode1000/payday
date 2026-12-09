@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09T12:54:18.636Z",
-  "tests": 463,
-  "passed": 463,
+  "generatedAt": "2026-12-09T13:20:53.909Z",
+  "tests": 470,
+  "passed": 470,
   "failed": 0,
   "files": 26,
-  "badge": "463 passing",
+  "badge": "470 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -13,8 +13,8 @@
     },
     {
       "file": "server/src/app.test.ts",
-      "tests": 70,
-      "passed": 70
+      "tests": 73,
+      "passed": 73
     },
     {
       "file": "server/src/auth.test.ts",
@@ -93,8 +93,8 @@
     },
     {
       "file": "src/core/fair-price.test.ts",
-      "tests": 24,
-      "passed": 24
+      "tests": 28,
+      "passed": 28
     },
     {
       "file": "src/core/ledger.test.ts",

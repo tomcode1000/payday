@@ -1,5 +1,6 @@
-// Dayo on the landing page. The hero plays the product's moment on a loop: the notification lands,
-// Dayo jumps ("You got paid"), then turns proud ("invested"). Tap him for a jump. Respects reduced motion.
+// Dayo on the landing page. The hero plays both ways Payday invests, on a loop: a link payment lands
+// already invested, then a plain payment is invested from the notification. Dayo jumps at "You got paid"
+// and turns proud at "invested". Tap him for a jump. Respects reduced motion.
 ;(() => {
   const btn = document.querySelector('[data-dayo="hero"]')
   const hero = document.querySelector('.hero')
@@ -28,20 +29,46 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   let visible = true
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(hero)
+
+  // The two ways Payday invests, shown in turn on the lock screen.
+  const body = card.querySelector('.nb')
+  const acts = card.querySelector('.nacts')
+  const show = (text, buttons) => {
+    body.textContent = text
+    acts.classList.toggle('two', buttons.length > 1)
+    acts.replaceChildren(...buttons.map((b) => Object.assign(document.createElement('span'), { textContent: b })))
+  }
+  const LINK = ['$50 went into the S&P 500 on the way in, at a fair price.', ['Nothing to do']]
+  const TAP = ['Invest 10% ($50) in the S&P 500? Payday checks the price first.', ['Invest 10%', 'Invest 20%']]
+
+  const land = async (alert) => {
+    card.classList.add('out')
+    pose('calm')
+    await wait(1400)
+    while (!visible) await wait(500)
+    show(...alert)
+    card.classList.remove('out') // the payment lands
+    await wait(250)
+    pose('paid')
+    play('jump')
+  }
   ;(async () => {
     for (;;) {
-      card.classList.add('out')
-      pose('calm')
-      await wait(1600)
-      while (!visible) await wait(500)
-      card.classList.remove('out') // the payment lands
-      await wait(250)
-      pose('paid')
-      play('jump')
+      // 1. Paid through the link: already invested, nothing to do.
+      await land(LINK)
       await wait(1500)
-      pose('invested') // $50 went into the S&P 500
+      pose('invested')
       play('proud')
-      await wait(4200)
+      await wait(3800)
+      // 2. Paid any other way: invest from the notification.
+      await land(TAP)
+      await wait(1700)
+      acts.firstElementChild?.classList.add('tapped')
+      await wait(650)
+      show('Invested $50 in the S&P 500 at a fair price.', ['Done'])
+      pose('invested')
+      play('proud')
+      await wait(3800)
     }
   })()
 })()

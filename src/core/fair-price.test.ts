@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFairPrice, DEFAULT_LIMITS, limitsFor, MAX_PREMIUM_BPS, PREMIUM_CHOICES_BPS, premiumLimitBps, type FairPriceInput } from './fair-price'
+import { checkFairPrice, DEFAULT_LIMITS, DEFAULT_PREMIUM_BPS, limitsFor, MAX_PREMIUM_BPS, PREMIUM_CHOICES_BPS, premiumLimitBps, type FairPriceInput } from './fair-price'
 import type { MarketStatus } from './market-hours'
 
 const NOW = Date.parse('2026-12-07T15:00:00Z')
@@ -20,22 +20,28 @@ const base: FairPriceInput = {
 }
 
 describe('price guard (user setting)', () => {
-  it('can only be made stricter, never looser than the advised 1%', () => {
+  it('defaults to the advised 1% and never goes past 3%', () => {
     expect(premiumLimitBps(50)).toBe(50)
-    expect(premiumLimitBps(500)).toBe(MAX_PREMIUM_BPS)
+    expect(premiumLimitBps(250)).toBe(250)
+    expect(premiumLimitBps(500)).toBe(300)
+    expect(MAX_PREMIUM_BPS).toBe(300)
     expect(premiumLimitBps(1)).toBe(10)
     expect(premiumLimitBps(-40)).toBe(10)
-    for (const x of [undefined, null, 'lots', NaN, Infinity]) expect(premiumLimitBps(x)).toBe(MAX_PREMIUM_BPS)
-    expect(MAX_PREMIUM_BPS / 10_000).toBe(DEFAULT_LIMITS.maxSpotPremium)
+    for (const x of [undefined, null, 'lots', NaN, Infinity]) expect(premiumLimitBps(x)).toBe(DEFAULT_PREMIUM_BPS)
+    expect(DEFAULT_PREMIUM_BPS / 10_000).toBe(DEFAULT_LIMITS.maxSpotPremium)
     expect(Math.max(...PREMIUM_CHOICES_BPS)).toBe(MAX_PREMIUM_BPS)
+    expect(PREMIUM_CHOICES_BPS).toContain(DEFAULT_PREMIUM_BPS)
   })
   it('a stricter guard waits on a markup the default would buy', () => {
     const half = { ...base, spotUsd: 730 } // you would pay ~0.43% above CoinGecko
     expect(checkFairPrice(half, limitsFor(100)).verdict).toBe('buy')
     expect(checkFairPrice(half, limitsFor(25)).verdict).toBe('wait')
   })
-  it('asking for more than 1% still waits above 1%', () => {
-    expect(checkFairPrice({ ...base, spotUsd: 720 }, limitsFor(1000)).verdict).toBe('wait')
+  it('a looser guard (up to 3%) buys a ~1.8% markup; asking for more is capped at 3%', () => {
+    const high = { ...base, spotUsd: 720 } // you would pay ~1.8% above CoinGecko
+    expect(checkFairPrice(high).verdict).toBe('wait')
+    expect(checkFairPrice(high, limitsFor(200)).verdict).toBe('buy')
+    expect(checkFairPrice({ ...base, spotUsd: 705 }, limitsFor(1000)).verdict).toBe('wait') // ~4% stays a wait
   })
   it('only changes the markup limit, not the other safety limits', () => {
     expect({ ...limitsFor(25), maxSpotPremium: 0 }).toEqual({ ...DEFAULT_LIMITS, maxSpotPremium: 0 })

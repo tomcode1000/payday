@@ -164,12 +164,12 @@ describe('routes', () => {
     expect(d.store.get(owner, 'devnet')).toMatchObject({ percentBps: 1500, minPayment: '5000000', currency: 'ngn' })
   })
 
-  it('POST /register stores the price guard, capped at 1%', async () => {
+  it('POST /register stores the price guard, capped at 3%', async () => {
     const { call, d } = await start()
     await call('POST', '/register', { owner, cluster: 'devnet', percentBps: 1000, maxPremiumBps: 50 })
     expect(d.store.get(owner, 'devnet')?.maxPremiumBps).toBe(50)
     await call('POST', '/register', { owner, cluster: 'devnet', percentBps: 1000, maxPremiumBps: 900 })
-    expect(d.store.get(owner, 'devnet')?.maxPremiumBps).toBe(100)
+    expect(d.store.get(owner, 'devnet')?.maxPremiumBps).toBe(300)
   })
 
   it('POST /register rejects bad input', async () => {

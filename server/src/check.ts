@@ -34,7 +34,7 @@ export function termsHash(t: { stockId: string; usdcIn: string; minOut: string; 
   return createHash('sha256').update(JSON.stringify(t)).digest('hex')
 }
 
-/** maxPremiumBps: the user's price guard (clamped to at most 1%). */
+/** maxPremiumBps: the user's price guard (1% by default, never above 3%). */
 export async function runCheck(deps: CheckDeps, stockId: string, usdcIn: bigint, maxPremiumBps?: unknown): Promise<CheckResult> {
   const now = (deps.now ?? Date.now)()
   const stocks = await deps.cg.listStocks()

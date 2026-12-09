@@ -23,7 +23,7 @@ export interface Registration {
   basket: { stockId: string; weightBps: number }[]
   /** v2: invest the saved share automatically when a client pays through the Payday link. */
   autoInvest?: boolean
-  /** The user's price guard: the most to pay above CoinGecko, in bps (at most 100 = 1%). */
+  /** The user's price guard: the most to pay above CoinGecko, in bps (1% default, at most 300 = 3%). */
   maxPremiumBps?: number
   updatedAtMs: number
 }

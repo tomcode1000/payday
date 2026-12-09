@@ -303,3 +303,7 @@ button.dayo:focus-visible { outline: 3px solid var(--mint); outline-offset: 6px;
 @keyframes dayo-pop { 0% { transform: translateY(70px); opacity: 0; } 60% { transform: translateY(-10px); opacity: 1; } 100% { transform: translateY(0); } }
 .big-stat { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .dayo-guard.waiting img { transform: none; opacity: 1; } .dayo.pop img { animation: none; } }
+.nacts.two { grid-template-columns: 1fr 1fr; }
+.nacts span { transition: transform .15s ease, background-color .15s ease; }
+.nacts span.tapped { transform: scale(.92); background: #9fdcbc; }
+.dayo-hero { bottom: 9%; }
