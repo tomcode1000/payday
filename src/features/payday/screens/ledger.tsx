@@ -62,7 +62,16 @@ function SavedTab() {
             <T size={28} weight="heavy">
               {money.local(invested)}
             </T>
-            {gain != null ? (
+            {/* Never show "worth $0" just because the wallet could not be read. */}
+            {gain != null && holdings.error ? (
+              <T muted size={13}>
+                Couldn&apos;t read your wallet just now. Retrying…
+              </T>
+            ) : gain != null && !holdings.data ? (
+              <T muted size={13}>
+                Checking what it&apos;s worth…
+              </T>
+            ) : gain != null ? (
               <T color={gain >= 0 ? c.greenText : c.red} size={14} weight="semibold">{`Worth ${money.local(worth)} now · ${pct(gain, 1)}`}</T>
             ) : (
               <T muted size={13}>
@@ -92,6 +101,7 @@ function SavedTab() {
           </Card>
         ))}
         {holdings.data && holdings.data.stocks.length === 0 ? <T muted>No stocks yet.</T> : null}
+        {holdings.error && !holdings.data ? <T muted>Couldn&apos;t read your wallet just now. Retrying…</T> : null}
       </View>
     </>
   )
