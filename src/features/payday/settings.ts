@@ -7,6 +7,8 @@ import { createMMKV } from 'react-native-mmkv'
 export interface PaydaySettings {
   /** Share of each payment to save, basis points (1000 = 10%). */
   percentBps: number
+  /** Price guard: the most to pay above CoinGecko's price, in bps. 25 to 100 (1% is the advised maximum). */
+  maxPremiumBps: number
   /** Local currency code for display, e.g. "ngn". */
   currency: string
   /** CoinGecko id of the stock to save into. */
@@ -23,6 +25,7 @@ export interface PaydaySettings {
 
 export const DEFAULT_SETTINGS: PaydaySettings = {
   percentBps: 1000,
+  maxPremiumBps: 100,
   currency: 'usd',
   stockId: 'sp500-xstock',
   theme: 'light',

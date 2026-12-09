@@ -46,8 +46,8 @@ export function Save() {
   const ok = isAmount(usdc)
 
   const check = useQuery({
-    queryKey: ['check', s.stockId, usdc],
-    queryFn: () => api.check(s.stockId, usdc),
+    queryKey: ['check', s.stockId, usdc, s.maxPremiumBps],
+    queryFn: () => api.check(s.stockId, usdc, s.maxPremiumBps),
     enabled: checking && ok,
     refetchInterval: 30_000,
     retry: 1,
@@ -56,7 +56,7 @@ export function Save() {
   const buy = useMutation({
     mutationFn: async (force: boolean) => {
       if (!owner) throw new Error('Connect your wallet first.')
-      const built = mode === 'judge' ? await api.judgeBuy(owner, s.stockId, usdc, force) : await api.swap(owner, s.stockId, usdc, force)
+      const built = mode === 'judge' ? await api.judgeBuy(owner, s.stockId, usdc, force, s.maxPremiumBps) : await api.swap(owner, s.stockId, usdc, force, s.maxPremiumBps)
       const signature = await signAndSubmit({ txBase64: built.tx, mode, signTransactions, client })
       await api.saved({ owner, cluster: apiCluster, signature, usdc, stockId: s.stockId, termsHash: built.check.termsHash, from: params.from || undefined }).catch(() => {})
       return { signature, check: built.check }
@@ -99,7 +99,7 @@ export function Save() {
     return (
       <Screen back footer={<Btn icon="refresh" label="Try again" onPress={() => void check.refetch()} />} title="Invest">
         <Dayo mood="guard" />
-        <H1 align="center">Couldn't check the price</H1>
+        <H1 align="center">Couldn&apos;t check the price</H1>
         <T align="center" muted>
           {formatError(check.error)}
         </T>

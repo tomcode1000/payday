@@ -59,7 +59,7 @@ function useRegistration() {
     void (async () => {
       const { token, reason } = await getPushToken()
       try {
-        await api.register({ owner, cluster: apiCluster, pushToken: token, percentBps: s.percentBps, currency: s.currency, basket: [{ stockId: s.stockId, weightBps: 10_000 }], autoInvest: s.autoInvest })
+        await api.register({ owner, cluster: apiCluster, pushToken: token, percentBps: s.percentBps, currency: s.currency, basket: [{ stockId: s.stockId, weightBps: 10_000 }], autoInvest: s.autoInvest, maxPremiumBps: s.maxPremiumBps })
         if (!stale) setNote(token ? null : (reason ?? 'Notifications are off.'))
       } catch (e) {
         if (!stale) setNote(formatError(e))
@@ -68,7 +68,7 @@ function useRegistration() {
     return () => {
       stale = true
     }
-  }, [owner, signedIn, apiCluster, s.percentBps, s.currency, s.stockId, s.autoInvest])
+  }, [owner, signedIn, apiCluster, s.percentBps, s.currency, s.stockId, s.autoInvest, s.maxPremiumBps])
   return note
 }
 

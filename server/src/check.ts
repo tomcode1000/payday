@@ -1,7 +1,7 @@
 // Ties CoinGecko, Jupiter and the fair-price rules together for one buy.
 
 import { createHash } from 'node:crypto'
-import { checkFairPrice, type FairPriceResult } from '../../src/core/fair-price'
+import { checkFairPrice, limitsFor, type FairPriceResult } from '../../src/core/fair-price'
 import { marketStatus, type MarketStatus } from '../../src/core/market-hours'
 import type { CoinGecko, Stock } from './coingecko'
 import { routeLabel, USDC_MINT, type Jupiter, type JupiterQuote } from './jupiter'
@@ -34,7 +34,8 @@ export function termsHash(t: { stockId: string; usdcIn: string; minOut: string; 
   return createHash('sha256').update(JSON.stringify(t)).digest('hex')
 }
 
-export async function runCheck(deps: CheckDeps, stockId: string, usdcIn: bigint): Promise<CheckResult> {
+/** maxPremiumBps: the user's price guard (clamped to at most 1%). */
+export async function runCheck(deps: CheckDeps, stockId: string, usdcIn: bigint, maxPremiumBps?: unknown): Promise<CheckResult> {
   const now = (deps.now ?? Date.now)()
   const stocks = await deps.cg.listStocks()
   const stock = stocks.find((s) => s.id === stockId)
@@ -59,7 +60,7 @@ export async function runCheck(deps: CheckDeps, stockId: string, usdcIn: bigint)
     closeUsd,
     market,
     nowMs: now,
-  })
+  }, limitsFor(maxPremiumBps))
 
   return {
     ...result,

@@ -6,6 +6,7 @@ import { Keypair, PublicKey, Transaction, type Connection } from '@solana/web3.j
 import { AutopayError, autopayLink } from '../../src/core/autopay'
 import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
 import { DEVNET_PAY_TOKENS, PAY_TOKENS, WSOL_MINT } from '../../src/core/pay-with'
+import { premiumLimitBps } from '../../src/core/fair-price'
 import { buildLedger } from '../../src/core/ledger'
 import { RuleError, validateRule } from '../../src/core/split'
 import { buildDevnetAutopayTx, buildMainnetAutopayTx, buildMainnetPayWithTx, clientMessage, planAutopay, primaryStock, recordOf, type MainnetTools } from './autopay'
@@ -187,14 +188,14 @@ export function createApp(d: AppDeps): Server {
     'POST /check': async (req) => {
       const body = await readJson(req)
       const stockId = String(body.stockId ?? '')
-      return publicCheck(await runCheck(d, stockId, parseUsdc(body.usdc)))
+      return publicCheck(await runCheck(d, stockId, parseUsdc(body.usdc), body.maxPremiumBps))
     },
 
     // Mainnet: the server re-runs the check itself; a client-supplied quote is never trusted.
     'POST /swap': async (req) => {
       const body = await readJson(req)
       if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
-      const check = await runCheck(d, String(body.stockId ?? ''), parseUsdc(body.usdc))
+      const check = await runCheck(d, String(body.stockId ?? ''), parseUsdc(body.usdc), body.maxPremiumBps)
       if (check.verdict === 'block') throw new HttpError(409, check.reasons.join(' '))
       if (check.verdict === 'wait' && body.force !== true) throw new HttpError(409, check.reasons.join(' '))
       const { tx } = await d.jup.swapTransaction(check.quote, body.owner)
@@ -216,6 +217,7 @@ export function createApp(d: AppDeps): Server {
         currency: String(body.currency ?? 'usd').toLowerCase(),
         basket: parseBasket(body.basket),
         autoInvest: body.autoInvest === true,
+        maxPremiumBps: premiumLimitBps(body.maxPremiumBps),
         updatedAtMs: Date.now(),
       }
       if (!/^[a-z]{3,4}$/.test(reg.currency)) throw new HttpError(400, 'Bad currency')
@@ -439,7 +441,7 @@ export function createApp(d: AppDeps): Server {
       if (!j.cfg.testStocks[stockId]) throw new HttpError(400, `Test mode supports: ${Object.keys(j.cfg.testStocks).join(', ')}`)
       const usdc = parseUsdc(body.usdc)
       // The decision uses live mainnet data (Jupiter + CoinGecko); only settlement is on devnet.
-      const check = await runCheck(d, stockId, usdc)
+      const check = await runCheck(d, stockId, usdc, body.maxPremiumBps)
       if (check.verdict === 'block') throw new HttpError(409, check.reasons.join(' '))
       if (check.verdict === 'wait' && body.force !== true) throw new HttpError(409, check.reasons.join(' '))
       if (check.spotUsd == null) throw new HttpError(409, 'No CoinGecko price.')

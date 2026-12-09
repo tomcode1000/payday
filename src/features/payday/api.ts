@@ -115,10 +115,10 @@ export const api = {
   seeker: (owner: string) => call<SeekerId>(`/seeker?owner=${encodeURIComponent(owner)}`),
   stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
   rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),
-  check: (stockId: string, usdc: string) => call<CheckResult>('/check', { stockId, usdc }),
-  swap: (owner: string, stockId: string, usdc: string, force = false) =>
-    call<{ tx: string; check: CheckResult }>('/swap', { owner, stockId, usdc, force }),
-  register: (r: { owner: string; cluster: 'mainnet' | 'devnet'; pushToken: string | null; percentBps: number; currency: string; basket: { stockId: string; weightBps: number }[]; autoInvest?: boolean }) =>
+  check: (stockId: string, usdc: string, maxPremiumBps?: number) => call<CheckResult>('/check', { stockId, usdc, maxPremiumBps }),
+  swap: (owner: string, stockId: string, usdc: string, force = false, maxPremiumBps?: number) =>
+    call<{ tx: string; check: CheckResult }>('/swap', { owner, stockId, usdc, force, maxPremiumBps }),
+  register: (r: { owner: string; cluster: 'mainnet' | 'devnet'; pushToken: string | null; percentBps: number; currency: string; basket: { stockId: string; weightBps: number }[]; autoInvest?: boolean; maxPremiumBps?: number }) =>
     call<{ ok: true }>('/register', r),
   payPreview: (owner: string, cluster: 'mainnet' | 'devnet', usdc: string) =>
     call<LinkPreview>(`/pay/preview?to=${owner}&cluster=${cluster}&amount=${encodeURIComponent(usdc)}`),
@@ -133,8 +133,8 @@ export const api = {
   judgeConfig: () =>
     call<{ testUsdcMint: string; testStocks: Record<string, string>; treasury: string; note: string }>('/judge/config'),
   judgePay: (owner: string, usdc = '500') => call<{ signature: string; amount: string }>('/judge/pay', { owner, usdc }),
-  judgeBuy: (owner: string, stockId: string, usdc: string, force = false) =>
-    call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force }),
+  judgeBuy: (owner: string, stockId: string, usdc: string, force = false, maxPremiumBps?: number) =>
+    call<{ tx: string; stockOut: string; check: CheckResult }>('/judge/buy', { owner, stockId, usdc, force, maxPremiumBps }),
   judgeLinkPay: (owner: string, usdc = '500', pay?: 'SOL') =>
     call<LinkPreview & { signature: string; stockOut: string; paidWith: { symbol: string; amount: string; decimals: number; priceUsd: number | null } | null }>(
       '/judge/link-pay',

@@ -71,7 +71,7 @@ export async function planAutopay(deps: CheckDeps, owner: string, cluster: Clust
   if (split.invest === 0n) return { ...base, invest: 0n, keep: total, stockId, decision: 'small', reasons: ['Share too small to invest.'] }
   let check: CheckResult
   try {
-    check = await runCheck(deps, stockId, split.invest)
+    check = await runCheck(deps, stockId, split.invest, reg.maxPremiumBps)
   } catch (e) {
     return { ...base, invest: 0n, keep: total, stockId, decision: 'unavailable', reasons: [`Price check unavailable: ${(e as Error).message}`] }
   }
