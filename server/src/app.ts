@@ -29,7 +29,7 @@ import type { Watcher } from './watcher'
 
 export interface AppDeps extends CheckDeps {
   store: Store
-  watcher: Pick<Watcher, 'watch' | 'scan'>
+  watcher: Pick<Watcher, 'watch' | 'scan'> & Partial<Pick<Watcher, 'unwatch'>>
   judge?: {
     cfg: JudgeConfig
     connection: Pick<Connection, 'getLatestBlockhash'>
@@ -206,6 +206,15 @@ export function createApp(d: AppDeps): Server {
       if (check.verdict === 'wait' && body.force !== true) throw new HttpError(409, check.reasons.join(' '))
       const { tx } = await d.jup.swapTransaction(check.quote, body.owner)
       return { tx, check: publicCheck(check) }
+    },
+
+    // Delete my data: only the wallet's own session can do this. Payments on Solana are public and stay.
+    'POST /forget': async (req) => {
+      const body = await readJson(req)
+      if (!isPubkey(body.owner)) throw new HttpError(400, 'owner must be a wallet address')
+      requireOwner(req, body.owner)
+      d.watcher.unwatch?.(body.owner)
+      return { deleted: d.store.forget(body.owner) }
     },
 
     'POST /register': async (req) => {

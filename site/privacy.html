@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Payday · Privacy</title>
+  <meta name="description" content="What the Payday app keeps, what it never collects, and how to delete your data." />
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="pg" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#0E9F63" /><stop offset="1" stop-color="#3BE89E" /></linearGradient>
+      <symbol id="logo" viewBox="0 0 64 64">
+        <path fill="url(#pg)" fill-rule="evenodd" d="M14 58 L24 8 H42 C54 8 60 15 58 25 C56.5 33 50 38 41 38 H31 L27 58 Z M33 28 H40 C44 28 46.5 26 47 23 C47.5 20 45.5 18 42 18 H35.2 Z" />
+        <path d="M30 40 L46 24 M38 23 H47 V32" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.43.38-4.92.94L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 12l2.5 2.5 4.5-5" /></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2" /><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></symbol>
+      <symbol id="flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></symbol>
+    </defs>
+  </svg>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="index.html"><svg width="34" height="34"><use href="#logo" /></svg>Payday</a>
+      <nav aria-label="Main">
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#fair-price">Fair price</a>
+        <a href="index.html#ledger">Skipped ledger</a>
+        <a href="index.html#trust">Security</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+      <a class="btn small" href="download.html"><svg><use href="#android" /></svg>Download for Android</a>
+    </div>
+  </header>
+
+  <main class="legal">
+  <div class="wrap">
+    <h1>Privacy</h1>
+    <p class="updated">Last updated 9 December 2026</p>
+    <p>Payday is a non-custodial app. Your money and your keys stay in your own Solana wallet. Payday never sees your keys or your seed phrase and cannot move your money.</p>
+
+    <h2>What we keep</h2>
+    <p>When you connect a wallet, the Payday server keeps only what it needs to watch for your payments and send you a notification:</p>
+    <ul>
+      <li><b>Your wallet address</b> (it is public on Solana).</li>
+      <li><b>Your settings:</b> the share you invest, your stocks, your price guard, the smallest payment to count, your display currency and whether link payments invest automatically.</li>
+      <li><b>Your notification token</b>, so we can send notifications to your phone. It is a random token from Expo, not your phone number.</li>
+      <li><b>Your payment history in Payday:</b> payments we saw arrive in your wallet and investments you made, with their amounts and Solana transaction signatures.</li>
+      <li><b>Payment pages you create:</b> the amount and the note you write.</li>
+    </ul>
+
+    <h2>What we do not collect</h2>
+    <ul>
+      <li>No name, email, phone number, contacts or location.</li>
+      <li>No private keys or seed phrases, ever.</li>
+      <li>No analytics, advertising or tracking tools, in the app or on this website.</li>
+    </ul>
+    <p>Your IP address is used only in the server's memory to limit how many requests one device can make each minute. It is not written to disk. The server's own logs can include wallet addresses and transaction signatures, for fixing problems.</p>
+
+    <h2>Who else is involved</h2>
+    <p>To work, Payday talks to these services. Each has its own privacy policy.</p>
+    <ul>
+      <li><b>Your wallet app</b> (Phantom, Solflare or the Seeker wallet) to sign in and approve transactions.</li>
+      <li><b>Expo and Google Firebase Cloud Messaging</b> to deliver notifications.</li>
+      <li><b>CoinGecko</b> for prices. We send it stock and token ids, not anything about you.</li>
+      <li><b>Jupiter</b> to find the price for a buy. It sees the wallet that will receive the stock.</li>
+      <li><b>Solana RPC providers</b> to read the blockchain and send transactions.</li>
+    </ul>
+    <p>We do not sell or share your data with anyone else.</p>
+
+    <h2>Delete your data</h2>
+    <p>In the app, open <b>Settings → Delete my data</b> and tap twice. This deletes your settings, notification token, payment history and payment pages from the Payday server, on mainnet and test mode. It cannot be undone. Transactions already on Solana are public and permanent, so nobody, including us, can delete them.</p>
+    <p>Uninstalling the app also stops notifications to that phone.</p>
+
+    <h2>Age</h2>
+    <p>Payday is for adults (18 and over).</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this page changes, the date at the top changes too. Questions or requests: open an issue at <a href="https://github.com/tomcode1000/payday/issues">github.com/tomcode1000/payday/issues</a>.</p>
+  </div>
+</main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="index.html" style="font-size:18px"><svg width="26" height="26"><use href="#logo" /></svg>Payday</a>
+      <span class="sep"></span>
+      <span>Price data by <a href="https://www.coingecko.com/en/api" style="color:var(--green)">CoinGecko</a></span>
+      <div class="links"><a href="index.html">Home</a><a href="https://github.com/tomcode1000/payday">GitHub</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
+    </div>
+  </footer>
+  <p class="disclaimer">Not financial advice. xStocks are tokenized stocks and are not available to US persons.</p>
+</body>
+</html>

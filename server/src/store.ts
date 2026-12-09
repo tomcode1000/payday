@@ -161,6 +161,38 @@ export class Store {
     this.save()
   }
 
+  /**
+   * Delete everything Payday keeps about a wallet: its settings and push token on both networks, its
+   * payment log, its payment pages and any pending link payments. Payments already on Solana stay there.
+   */
+  forget(owner: string): { registrations: number; events: number; pages: number; links: number } {
+    let registrations = 0
+    for (const c of ['mainnet', 'devnet'] as const) {
+      if (this.data.registrations[key(owner, c)]) {
+        delete this.data.registrations[key(owner, c)]
+        registrations++
+      }
+    }
+    const before = this.data.events.length
+    this.data.events = this.data.events.filter((e) => e.owner !== owner)
+    let pages = 0
+    for (const [id, inv] of Object.entries(this.data.invoices ?? {})) {
+      if (inv.owner === owner) {
+        delete this.data.invoices![id]
+        pages++
+      }
+    }
+    let links = 0
+    for (const [ref, r] of Object.entries(this.data.autopays ?? {})) {
+      if (r.owner === owner) {
+        delete this.data.autopays![ref]
+        links++
+      }
+    }
+    this.save()
+    return { registrations, events: before - this.data.events.length, pages, links }
+  }
+
   events(owner: string, cluster?: Cluster): PaydayEvent[] {
     return this.data.events.filter((e) => e.owner === owner && (!cluster || e.cluster === cluster)).reverse()
   }

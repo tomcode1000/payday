@@ -307,3 +307,15 @@ button.dayo:focus-visible { outline: 3px solid var(--mint); outline-offset: 6px;
 .nacts span { transition: transform .15s ease, background-color .15s ease; }
 .nacts span.tapped { transform: scale(.92); background: #9fdcbc; }
 .dayo-hero { bottom: 9%; }
+
+/* Privacy and Terms pages */
+.legal { padding: 56px 0 72px; }
+.legal .wrap { max-width: 760px; }
+.legal h1 { font-size: 40px; margin: 0 0 6px; }
+.legal h2 { font-size: 22px; margin: 36px 0 10px; }
+.legal p, .legal li { color: var(--muted); font-size: 16px; line-height: 1.65; }
+.legal b { color: var(--ink, inherit); }
+.legal ul { padding-left: 20px; margin: 8px 0; }
+.legal li { margin: 6px 0; }
+.legal a { color: var(--green); }
+.legal .updated { font-size: 14px; margin-bottom: 24px; }

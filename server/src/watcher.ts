@@ -59,6 +59,14 @@ export class Watcher {
     )
   }
 
+  /** Stop watching a wallet (after it deleted its data). */
+  unwatch(owner: string) {
+    for (const c of ['mainnet', 'devnet']) {
+      this.subs.get(`${c}:${owner}`)?.()
+      this.subs.delete(`${c}:${owner}`)
+    }
+  }
+
   unwatchAll() {
     for (const off of this.subs.values()) off()
     this.subs.clear()

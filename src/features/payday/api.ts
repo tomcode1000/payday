@@ -115,6 +115,7 @@ export const api = {
   seeker: (owner: string) => call<SeekerId>(`/seeker?owner=${encodeURIComponent(owner)}`),
   stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
   rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),
+  forget: (owner: string) => call<{ deleted: Record<string, number> }>('/forget', { owner }),
   check: (stockId: string, usdc: string, maxPremiumBps?: number) => call<CheckResult>('/check', { stockId, usdc, maxPremiumBps }),
   swap: (owner: string, stockId: string, usdc: string, force = false, maxPremiumBps?: number) =>
     call<{ tx: string; check: CheckResult }>('/swap', { owner, stockId, usdc, force, maxPremiumBps }),

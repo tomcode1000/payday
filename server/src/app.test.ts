@@ -172,6 +172,27 @@ describe('routes', () => {
     expect(d.store.get(owner, 'devnet')?.maxPremiumBps).toBe(300)
   })
 
+  it('POST /forget deletes everything kept about a wallet, and only that wallet', async () => {
+    const { call, d } = await start()
+    const other = Keypair.generate().publicKey.toBase58()
+    await call('POST', '/register', { owner, cluster: 'devnet', percentBps: 1000 })
+    await call('POST', '/register', { owner, cluster: 'mainnet', percentBps: 1000 })
+    await call('POST', '/register', { owner: other, cluster: 'devnet', percentBps: 1000 })
+    d.store.log({ kind: 'payment', owner, cluster: 'devnet', atMs: 1 })
+    d.store.log({ kind: 'payment', owner: other, cluster: 'devnet', atMs: 2 })
+    d.store.putInvoice({ id: 'pg1', owner, cluster: 'devnet', amount: '5', note: '', createdAtMs: 1 })
+    const r = await call('POST', '/forget', { owner })
+    expect(r.status).toBe(200)
+    expect(r.body.deleted).toMatchObject({ registrations: 2, events: 1, pages: 1 })
+    expect(d.store.get(owner, 'devnet')).toBeUndefined()
+    expect(d.store.get(owner, 'mainnet')).toBeUndefined()
+    expect(d.store.events(owner)).toHaveLength(0)
+    expect(d.store.getInvoice('pg1')).toBeUndefined()
+    expect(d.store.get(other, 'devnet')).toBeDefined()
+    expect(d.store.events(other)).toHaveLength(1)
+    expect((await call('POST', '/forget', { owner: 'nope' })).status).toBe(400)
+  })
+
   it('POST /register rejects bad input', async () => {
     const { call } = await start()
     const ok = { owner, cluster: 'devnet', percentBps: 1000 }
@@ -612,7 +633,7 @@ describe('security: wallet sign-in, limits, page policy', () => {
     expect((await s.call('POST', '/register', reg(victim.owner), mine)).status).toBe(200)
   })
 
-  it('recording a buy, scanning, payment pages and test-mode payments also need the wallet’s session', async () => {
+  it('recording a buy, scanning, payment pages, test-mode payments and deleting data also need the wallet’s session', async () => {
     const s = await secured()
     const w = testWallet()
     const sig = '5'.repeat(88)
@@ -623,6 +644,7 @@ describe('security: wallet sign-in, limits, page policy', () => {
       ['/judge/pay', { owner: w.owner }],
       ['/judge/link-pay', { owner: w.owner }],
       ['/judge/buy', { owner: w.owner, stockId: SPY.id, usdc: '10' }],
+      ['/forget', { owner: w.owner }],
     ]
     for (const [path, body] of writes) expect((await s.call('POST', path, body)).status, path).toBe(401)
     const session = await signIn(s, w)

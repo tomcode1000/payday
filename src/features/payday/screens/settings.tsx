@@ -4,13 +4,18 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState, type ComponentProps, type ReactNode } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { Image, Linking, Pressable, View } from 'react-native'
 
 import { CURRENCY_CHOICES, PERCENT_CHOICES } from '@/core/app-logic'
 import { DEFAULT_PREMIUM_BPS, PREMIUM_CHOICES_BPS, premiumLimitBps } from '@/core/fair-price'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
+import { formatError } from '@/features/wallet/util/format-error'
+
+import { api } from '../api'
+import { API_URL } from '../config'
+import { dropSession } from '../session'
 import { updateSettings, useSettings } from '../settings'
 import { useJudgeConfig, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, Chip, H1, IconBubble, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
@@ -193,12 +198,59 @@ export function Settings() {
         </Section>
       ) : null}
 
+      {owner ? <DeleteData owner={owner} onDone={() => void disconnect()} /> : null}
+
+      <Section icon="information-circle" note="Payday never holds your money or your keys. xStocks are not available to US persons." title="About">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="Privacy" on={false} onPress={() => void Linking.openURL(`${API_URL}/privacy.html`)} />
+          <Chip label="Terms" on={false} onPress={() => void Linking.openURL(`${API_URL}/terms.html`)} />
+          <Chip label="Website" on={false} onPress={() => void Linking.openURL(API_URL)} />
+        </View>
+      </Section>
+
       <View style={{ alignItems: 'center', backgroundColor: c.mintSoft, borderRadius: 14, padding: 12 }}>
         <T size={13} weight="semibold">
-          Not financial advice. Stocks can go down as well as up.
+          Not financial advice. Stocks can go down as well as up. Not available to US persons.
         </T>
       </View>
       <InfoNote>Stock list, prices and exchange rates by CoinGecko</InfoNote>
     </Screen>
+  )
+}
+
+/** Delete everything the Payday server keeps about this wallet (the store policy requires it). Two taps, then done. */
+function DeleteData({ owner, onDone }: { owner: string; onDone: () => void }) {
+  const c = useColors()
+  const [armed, setArmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+
+  async function remove() {
+    if (!armed) return setArmed(true)
+    setBusy(true)
+    setNote(null)
+    try {
+      await api.forget(owner)
+      dropSession()
+      updateSettings({ lastOwner: null })
+      onDone()
+    } catch (e) {
+      setNote(formatError(e))
+      setArmed(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Section icon="trash-outline" note="Deletes your settings, notification token, payment history and payment pages from Payday's server, on both networks. Your wallet, your money and payments already on Solana are not touched." title="Delete my data">
+      <Btn busy={busy} icon="trash-outline" kind="outline" label={armed ? 'Tap again to delete' : 'Delete my data'} onPress={() => void remove()} small />
+      {armed && !busy ? <T muted size={13}>This can&apos;t be undone. You can connect again any time to start fresh.</T> : null}
+      {note ? (
+        <T color={c.red} size={13}>
+          {note}
+        </T>
+      ) : null}
+    </Section>
   )
 }
