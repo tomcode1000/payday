@@ -90,6 +90,31 @@ describe('routes', () => {
     expect((await call('GET', '/rate?currency=NGN')).body).toEqual({ currency: 'ngn', perUsd: 1450.5 })
   })
 
+  it('GET /research judges the stock from 90 days of CoinGecko prices plus the live price', async () => {
+    const DAY = 86_400_000
+    const prices = Array.from({ length: 91 }, (_, i) => [NOW - (91 - i) * DAY, 600 * (1 + 0.002 * i + (i % 2 ? 0.002 : 0))])
+    const f = fakeFetch([{ match: /\/market_chart\?/, body: { prices } }, ...cgRoutes({ spot: 735, updatedAtSec: Math.floor((NOW - 30_000) / 1000) })])
+    const { call } = await start({ cg: new CoinGecko({ fetch: f.f, now: () => NOW }) })
+    const r = await call('GET', `/research?id=${SPY.id}`)
+    expect(r.status).toBe(200)
+    expect(r.body.research.verdict).toBe('earned')
+    expect(r.body.research.steps.at(-1).found).toBe('$2.0M traded in 24h.')
+    expect(r.body.priceUsd).toBe(735)
+    expect(r.body.priceAtMs).toBe(NOW - 30_000)
+    expect(r.body.checkedAtMs).toBe(NOW)
+    expect(r.body.attribution).toMatch(/CoinGecko/)
+    // The live price is the newest point: 735 vs a first close of 600.
+    expect(r.body.research.facts.changePct).toBeCloseTo(22.5, 1)
+  })
+
+  it('GET /research says nothing when history is too short, and rejects bad ids', async () => {
+    const { call } = await start()
+    const r = await call('GET', `/research?id=${SPY.id}`)
+    expect(r.status).toBe(200)
+    expect(r.body.research).toBeNull()
+    expect((await call('GET', '/research?id=../etc')).status).toBe(400)
+  })
+
   it('GET /history validates the id', async () => {
     const { call } = await start()
     expect((await call('GET', '/history?id=../etc')).status).toBe(400)

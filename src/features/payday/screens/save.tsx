@@ -19,6 +19,7 @@ import { signAndSubmit } from '../sign-and-submit'
 import { useMoney, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, Compare, F, H1, IconBubble, Pill, Row, Screen, T, useColors } from '../ui/kit'
 import { Dayo, moodForVerdict } from '../ui/dayo'
+import { ResearchCard } from './research-card'
 import { InfoNote, LoadingState } from './states'
 
 function isAmount(v: string) {
@@ -83,6 +84,7 @@ export function Save() {
           <T align="center" muted>{`≈ ${money.local(Number(usdc))}`}</T>
         ) : null}
         <StockRow image={stock?.image} name={stock?.name} symbol={stock?.symbol} />
+        <ResearchCard stockId={s.stockId} symbol={stock?.symbol} />
       </Screen>
     )
   }

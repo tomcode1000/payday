@@ -2,6 +2,7 @@
 // the API key stays on the server.
 
 import { API_URL } from './config'
+import type { Research } from '@/core/research'
 import type { SeekerId } from '@/core/seeker'
 
 export interface Stock {
@@ -129,6 +130,9 @@ export const api = {
     call<{ ok: true }>('/saved', s),
   ledger: (owner: string, cluster: 'mainnet' | 'devnet', stockId: string, bps: number) =>
     call<Ledger>(`/ledger?owner=${owner}&cluster=${cluster}&stockId=${encodeURIComponent(stockId)}&bps=${bps}`),
+  /** Stock research: earned, borrowed or not rising, from CoinGecko prices. Fresh on every call. */
+  research: (id: string) =>
+    call<{ id: string; research: Research | null; priceUsd: number | null; priceAtMs: number | null; checkedAtMs: number; attribution: string }>(`/research?id=${encodeURIComponent(id)}`),
   history: (id: string, days: number) => call<{ id: string; days: number; prices: [number, number][] }>(`/history?id=${encodeURIComponent(id)}&days=${days}`),
   scan: (owner: string, cluster: 'mainnet' | 'devnet') => call<{ found: number }>('/scan', { owner, cluster }),
   judgeConfig: () =>

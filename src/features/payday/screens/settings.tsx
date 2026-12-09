@@ -17,6 +17,7 @@ import { api } from '../api'
 import { API_URL } from '../config'
 import { dropSession } from '../session'
 import { updateSettings, useSettings } from '../settings'
+import { ResearchCard } from './research-card'
 import { useJudgeConfig, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, Chip, H1, IconBubble, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
 import { AlertsCard } from './alerts-card'
@@ -137,6 +138,7 @@ export function Settings() {
           )}
           selected={choices.find((x) => x.key === s.stockId)}
         />
+        <ResearchCard stockId={s.stockId} symbol={choices.find((x) => x.key === s.stockId)?.symbol} />
       </Section>
 
       <Section icon="cash" note="Amounts show in this currency." title="Currency">

@@ -10,6 +10,7 @@ import { toBaseUnits, USDC_DECIMALS } from '../../src/core/money'
 import { DEVNET_PAY_TOKENS, PAY_TOKENS, WSOL_MINT } from '../../src/core/pay-with'
 import { premiumLimitBps } from '../../src/core/fair-price'
 import { buildLedger } from '../../src/core/ledger'
+import { research } from '../../src/core/research'
 import { RuleError, validateRule } from '../../src/core/split'
 import { buildDevnetAutopayTx, buildMainnetAutopayTx, buildMainnetPayWithTx, clientMessage, planAutopay, primaryStock, recordOf, type MainnetTools } from './autopay'
 import { ConvertError, planConversion } from './convert'
@@ -182,6 +183,29 @@ export function createApp(d: AppDeps): Server {
     'GET /rate': async (_req, url) => {
       const currency = url.searchParams.get('currency') ?? 'usd'
       return { currency: currency.toLowerCase(), perUsd: await d.cg.fiatRate(currency) }
+    },
+
+    // Stock research: 90 days of CoinGecko history (cached up to 30 min, past days don't change)
+    // plus the live price as the newest point, so every open reflects the price now.
+    'GET /research': async (_req, url) => {
+      const id = url.searchParams.get('id') ?? ''
+      if (!/^[a-z0-9-]{2,80}$/.test(id)) throw new HttpError(400, 'Bad id')
+      const [prices, spot, stocks] = await Promise.all([
+        d.cg.history(id, 90),
+        d.cg.spot([id]).catch(() => new Map()),
+        d.cg.listStocks().catch(() => []),
+      ])
+      const live = spot.get(id)
+      const last = prices.at(-1)?.[0] ?? 0
+      const series: [number, number][] = live && live.updatedAtMs > last ? [...prices, [live.updatedAtMs, live.usd]] : prices
+      return {
+        id,
+        research: research(series, stocks.find((s) => s.id === id)?.volume24h ?? null),
+        priceUsd: live?.usd ?? series.at(-1)?.[1] ?? null,
+        priceAtMs: live?.updatedAtMs ?? null,
+        checkedAtMs: (d.now ?? Date.now)(),
+        attribution: 'Price data by CoinGecko',
+      }
     },
 
     'GET /history': async (_req, url) => {

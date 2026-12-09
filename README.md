@@ -29,6 +29,7 @@ Every claim below links to evidence you can check yourself.
 | The client is never charged a bad conversion rate | Before converting, the swap rate is checked against CoinGecko's price for that token: over 2% worse, stale data, high price impact or no CoinGecko price, and the conversion is refused (the wallet says why). [Rules](src/core/pay-with.ts) · [tests](src/core/pay-with.test.ts) |
 | Money is only invested when the price is fair | The server re-runs the CoinGecko check when the client opens the link; anything but a clean "buy" lands the whole payment as USDC. "Invested" is only claimed if the kept USDC and at least the quoted stock actually landed. [Tests](server/src/autopay.test.ts) · [watcher tests](server/src/watcher.test.ts) |
 | Payday catches overpriced buys that other wallets would sign | Live run on 6 Dec 2026 over the 25 biggest tokenized stocks: **7 would have overcharged a $50 buyer**. STRCX was 12.4% over CoinGecko's price; **SNDKX routed through a pool at $842 a token when the real price was about $100 (8×)**; TQQQX was 2.1×. [Saved run](docs/runs/2026-12-06-live-fair-price-sweep.json) · [write-up](docs/eval.md#1-live-check-quotes-compared-with-coingeckos-price-at-the-same-moment) |
+| Before you pick, Payday researches the stock: is its rise earned or borrowed? | 90 days of CoinGecko prices plus the live price, checked step by step: the move, how steady it was, whether a few days did the work, what it gave back, the worst day, trading volume. Verdict: **Earned** (a steady climb that held), **Borrowed** (choppy, a few big days, or already giving back) or **Not rising**. Fixed rules, not an AI model, and facts only: it never says buy. On 20 real stocks saved 9 Dec: Apple, Eli Lilly and McDonald's earned; GameStop and Palantir borrowed. [Rules](src/core/research.ts) · [tests](src/core/research.test.ts) · [saved CoinGecko data](docs/runs/research/) |
 | Every rule is measured, including one we dropped | 90 days of CoinGecko hourly data over 16,202 closed-market hours showed "wait for Monday" **loses 1.9% on average**, so we removed it. [Eval](docs/eval.md#2-a-rule-we-tested-and-dropped-wait-for-the-market-to-reopen) · [raw CoinGecko data](eval/data/) · [results JSON](docs/assets/eval-results.json) |
 | Every rule, money path and failure path is tested | [Test guide](docs/testing.md) · [test count](docs/assets/test-summary.json) · [CI runs](https://github.com/tomcode1000/payday/actions) |
 | CoinGecko data is at the core, not decoration | [How the CoinGecko API is used](#how-the-coingecko-api-is-used) · [client](server/src/coingecko.ts) |
@@ -50,6 +51,7 @@ Every claim below links to evidence you can check yourself.
 | "A client paid you" in test mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
 | App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
 | Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
+| Stock research (earned, borrowed or not rising) in Settings and on the Invest screen | **Live** (CoinGecko history plus the live price, asked again every time it opens) |
 | NFC tap-to-pay | 🚧 not built |
 
 ## The problem
@@ -97,7 +99,7 @@ All calls go through [`server/src/coingecko.ts`](server/src/coingecko.ts), with 
 | `/coins/list?include_platform=true` | Each stock's Solana mint address |
 | `/simple/price?include_last_updated_at=true` | The live reference price for every buy check, and how fresh it is |
 | `/coins/{id}/market_chart/range` | The price at the last US market close |
-| `/coins/{id}/market_chart` | Hourly and daily history for charts and the evals |
+| `/coins/{id}/market_chart` | Hourly and daily history for charts, the evals and the stock research (earned or borrowed) |
 | `/simple/price?ids=usd-coin&vs_currencies=<fiat>` | Your balance and payments in local currency (40+ currencies, such as NGN) |
 | `/simple/supported_vs_currencies` | The currency picker |
 | `/simple/token_price/solana?contract_addresses=` | The reference price of whatever token a client pays with (SOL, BONK, JUP, any long-tail token), so a conversion is never done at a bad rate |
