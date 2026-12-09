@@ -69,6 +69,25 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Payday",
+              "label": "Payday",
+              "description": "What you invested and skipped, and your last payday.",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/images/widget-preview.png"
+            }
+          ]
+        }
       ]
     ],
     "scheme": "payday",

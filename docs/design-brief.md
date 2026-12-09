@@ -1,4 +1,4 @@
-> **Note (8 Dec 2026):** this brief was written before Stage 2. The current pitch is "Get paid. Already invested.", with "Paid any other way? Invest it in two taps." under it; see [plan.md](plan.md). The widget below was not built.
+> **Note (8 Dec 2026):** this brief was written before Stage 2. The current pitch is "Get paid. Already invested.", with "Paid any other way? Invest it in two taps." under it; see [plan.md](plan.md). The widget below was built later (9 Dec), as a 3×2 Android widget.
 
 # Payday: design brief
 

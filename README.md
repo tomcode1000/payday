@@ -52,6 +52,7 @@ Every claim below links to evidence you can check yourself.
 | App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
 | Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
 | Stock research (earned, borrowed or not rising) in Settings and on the Invest screen | **Live** (CoinGecko history plus the live price, asked again every time it opens) |
+| Home-screen widget (Android): invested, skipped, last payday; tap opens Payday | **Built** (refreshes when the ledger loads and every 30 minutes from the server; labelled in test mode; cleared on disconnect or Delete my data). Not yet checked on a phone |
 | NFC tap-to-pay | 🚧 not built |
 
 ## The problem

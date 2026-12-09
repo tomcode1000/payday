@@ -17,6 +17,7 @@ import { api } from '../api'
 import { API_URL } from '../config'
 import { dropSession } from '../session'
 import { updateSettings, useSettings } from '../settings'
+import { syncWidget } from '../widget/sync'
 import { ResearchCard } from './research-card'
 import { useJudgeConfig, useOwner, usePaydayMode, useStocks } from '../use-payday'
 import { Btn, Card, Chip, H1, IconBubble, Screen, Segmented, T, TestModePill, useColors } from '../ui/kit'
@@ -195,6 +196,7 @@ export function Settings() {
         <Section icon="wallet" note={`${owner.slice(0, 6)}…${owner.slice(-6)}`} title="Wallet">
           <Btn icon="log-out-outline" kind="outline" label="Disconnect" onPress={() => {
               updateSettings({ lastOwner: null })
+              void syncWidget(null)
               void disconnect()
             }} small />
         </Section>
@@ -235,6 +237,7 @@ function DeleteData({ owner, onDone }: { owner: string; onDone: () => void }) {
       await api.forget(owner)
       dropSession()
       updateSettings({ lastOwner: null })
+      await syncWidget(null)
       onDone()
     } catch (e) {
       setNote(formatError(e))

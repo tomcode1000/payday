@@ -12,7 +12,9 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { api } from '../api'
 import { getPushToken, showPaymentAlert, useAlerts } from '../notifications'
 import { useSettings } from '../settings'
-import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useSeekerId, useStocks } from '../use-payday'
+import { useEvents, useHoldings, useLedger, useMoney, useOwner, usePaydayMode, useRate, useSeekerId, useStocks } from '../use-payday'
+import { syncWidget } from '../widget/sync'
+import { snapshotFrom } from '@/core/widget'
 import { SeekerTag } from '../ui/seeker-tag'
 import { Btn, Card, IconBubble, Screen, T, TestModePill, useColors } from '../ui/kit'
 import { Dayo, moodForEvent, type DayoMood } from '../ui/dayo'
@@ -100,7 +102,7 @@ function Tile({ icon, title, note, href }: { icon: ComponentProps<typeof Ionicon
 function Connected() {
   const c = useColors()
   const owner = useOwner()!
-  const { mode } = usePaydayMode()
+  const { mode, apiCluster } = usePaydayMode()
   const s = useSettings()
   const money = useMoney()
   const holdings = useHoldings()
@@ -113,6 +115,14 @@ function Connected() {
   const [paying, setPaying] = useState(false)
   const [payNote, setPayNote] = useState<string | null>(null)
   const alerts = useAlerts()
+  const rate = useRate()
+
+  // Keep the home-screen widget in step with the ledger.
+  useEffect(() => {
+    if (!ledger.data) return
+    const base = { owner, cluster: apiCluster, stockId: s.stockId, bps: s.percentBps, currency: s.currency, perUsd: rate.data?.perUsd ?? 1 }
+    void syncWidget(snapshotFrom(base, ledger.data, Date.now()))
+  }, [ledger.data, owner, apiCluster, s.stockId, s.percentBps, s.currency, rate.data?.perUsd])
 
   // New payment in the log → refresh balances and the ledger.
   // Without a push token (no Firebase yet) the phone shows the payday alert itself.
