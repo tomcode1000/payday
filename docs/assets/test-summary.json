@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09T19:04:00.672Z",
-  "tests": 500,
-  "passed": 500,
+  "generatedAt": "2026-12-11T16:37:54.693Z",
+  "tests": 502,
+  "passed": 502,
   "failed": 0,
   "files": 28,
-  "badge": "500 passing",
+  "badge": "502 passing",
   "byFile": [
     {
       "file": "eval/analysis.test.ts",
@@ -23,8 +23,8 @@
     },
     {
       "file": "server/src/autopay.test.ts",
-      "tests": 41,
-      "passed": 41
+      "tests": 43,
+      "passed": 43
     },
     {
       "file": "server/src/check.test.ts",

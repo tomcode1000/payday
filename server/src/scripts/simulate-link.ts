@@ -29,6 +29,8 @@ const chain = new Web3Chain(conn)
 const tools = web3MainnetTools(conn)
 const total = BigInt(Math.round(Number(process.argv[2] ?? 500) * 1e6))
 const payArg = process.argv[3]
+/** The freelancer's invest share (basis points): SIM_PERCENT_BPS=3000 for 30%. */
+const PERCENT_BPS = Number(process.env.SIM_PERCENT_BPS ?? 1000)
 const payMint = payArg ? (PAY_TOKENS.find((t) => t.symbol === payArg.toUpperCase())?.mint ?? payArg) : null
 
 /** A system-owned wallet holding enough of the token the client pays with (and SOL for fees). */
@@ -85,7 +87,7 @@ async function main() {
     owner: freelancer.toBase58(),
     cluster: 'mainnet',
     pushToken: null,
-    percentBps: 1000,
+    percentBps: PERCENT_BPS,
     minPayment: '0',
     currency: 'usd',
     basket: [{ stockId: 'sp500-xstock', weightBps: 10_000 }],
@@ -100,7 +102,7 @@ async function main() {
   let forced = false
   if (plan.decision !== 'invest') {
     const { runCheck } = await import('../check')
-    const invest = (total * 1000n) / 10_000n
+    const invest = (total * BigInt(PERCENT_BPS)) / 10_000n
     const check = await runCheck(deps, 'sp500-xstock', invest)
     plan = { ...plan, invest, keep: total - invest, decision: 'invest', check }
     forced = true

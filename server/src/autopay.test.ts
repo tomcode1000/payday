@@ -240,6 +240,7 @@ import {
   dedupeAccountCreates,
   fitsInOneTx,
   mergeComputeBudget,
+  EXTRA_UNITS,
   paymentMemo,
 } from './autopay'
 import type { ConversionPlan } from './convert'
@@ -334,6 +335,18 @@ describe('mergeComputeBudget', () => {
   })
   it('ignores other programs', () => {
     expect(mergeComputeBudget([[fakeJupIx(SWAP_PROGRAM, 2)]])).toEqual([])
+  })
+  it('adds room for our own instructions on top of the swaps', () => {
+    expect(mergeComputeBudget([[cbIx(2, 200_000)]], EXTRA_UNITS)[0].data.readUInt32LE(1)).toBe(200_000 + EXTRA_UNITS)
+  })
+  it('one swap (pay with SOL, nothing invested): the limit still covers the transfer, accounts and memo', async () => {
+    const p = await planAutopay(deps({ out: '6700000' }), OWNER, 'mainnet', reg({ cluster: 'mainnet' }), $500)
+    const { jup, tools } = payWithFakes()
+    const tx = await buildMainnetAutopayTx(jup, tools, p, CLIENT, REF, conv())
+    const keys = tx.message.staticAccountKeys.map((k) => k.toBase58())
+    const limits = tx.message.compiledInstructions.filter((ix) => keys[ix.programIdIndex] === CB_PROGRAM && ix.data[0] === 2)
+    expect(limits).toHaveLength(1)
+    expect(Buffer.from(limits[0].data).readUInt32LE(1)).toBe(200_000 + EXTRA_UNITS)
   })
 })
 

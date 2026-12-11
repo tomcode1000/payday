@@ -195,20 +195,27 @@ export interface SwapSource {
 const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58()
 
 /**
- * Two Jupiter swaps in one transaction each bring compute-budget instructions, and a
- * transaction may carry each kind only once: keep one limit (the sum, capped) and one price (the higher).
+ * Compute units for what the link transaction does around Jupiter's swaps: opening up to two token
+ * accounts (one Token-2022), the USDC transfer and the memo. Jupiter's dynamic limit covers only its own
+ * swap, so without this a pay-with-SOL payment ran out of budget on mainnet.
  */
-export function mergeComputeBudget(lists: JupIx[][]): TransactionInstruction[] {
+export const EXTRA_UNITS = 150_000
+
+/**
+ * Jupiter's swaps each bring compute-budget instructions, and a transaction may carry each kind only
+ * once: keep one limit (the sum plus `extra` for our own instructions, capped) and one price (the higher).
+ */
+export function mergeComputeBudget(lists: JupIx[][], extra = 0): TransactionInstruction[] {
   let units = 0
   let price = 0n
   for (const ix of lists.flat()) {
     if (ix.programId !== COMPUTE_BUDGET) continue
     const data = Buffer.from(ix.data, 'base64')
-    if (data[0] === 2) units += data.readUInt32LE(1)
-    if (data[0] === 3 && data.readBigUInt64LE(1) > price) price = data.readBigUInt64LE(1)
+    if (data[0] === 2 && data.length >= 5) units += data.readUInt32LE(1)
+    if (data[0] === 3 && data.length >= 9 && data.readBigUInt64LE(1) > price) price = data.readBigUInt64LE(1)
   }
   const out: TransactionInstruction[] = []
-  if (units > 0) out.push(ComputeBudgetProgram.setComputeUnitLimit({ units: Math.min(units, 1_400_000) }))
+  if (units > 0) out.push(ComputeBudgetProgram.setComputeUnitLimit({ units: Math.min(units + extra, 1_400_000) }))
   if (price > 0n) out.push(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price }))
   return out
 }
@@ -259,9 +266,8 @@ export async function buildMainnetAutopayTx(
       ...j.otherInstructions.map(toIx),
     ]
   }
-  // One swap: pass its budget through untouched. Two: merge them.
-  if (budgets.length === 1) ixs.push(...budgets[0].map(toIx))
-  else if (budgets.length > 1) ixs.push(...mergeComputeBudget(budgets))
+  // One budget for the whole transaction: the swaps' limits plus room for our own instructions.
+  if (budgets.length) ixs.push(...mergeComputeBudget(budgets, EXTRA_UNITS))
   const tables: AddressLookupTableAccount[] = tableAddrs.length ? await tools.lookupTables([...new Set(tableAddrs)]) : []
   ixs.push(...conversion)
   ixs.push(createAssociatedTokenAccountIdempotentInstruction(client, ata(usdc, owner), owner, usdc))
