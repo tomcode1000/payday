@@ -17,8 +17,9 @@ import { formatTokenAmount } from '@/core/pay-with'
 import { buildTransferRequest } from '@/core/solana-pay'
 import { formatError } from '@/features/wallet/util/format-error'
 
-import { api, type LinkPreview } from '../api'
+import { api, ApiError, type LinkPreview } from '../api'
 import { API_URL, MAINNET_USDC } from '../config'
+import { useSession } from '../session'
 import { updateSettings, useSettings } from '../settings'
 import { useJudgeConfig, useOwner, usePaydayMode, useSeekerId } from '../use-payday'
 import { Dayo, moodForLinkPayment, type DayoMood } from '../ui/dayo'
@@ -71,6 +72,9 @@ export function GetPaid() {
   const [reaction, setReaction] = useState<DayoMood | null>(null)
   const [what, setWhat] = useState('')
   const [sharing, setSharing] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const [copyNote, setCopyNote] = useState<string | null>(null)
+  const session = useSession(owner)
 
   const amt = amount.trim()
   const amountOk = AMOUNT.test(amt) && Number(amt) > 0
@@ -101,7 +105,7 @@ export function GetPaid() {
     setSharing(true)
     setNote(null)
     try {
-      const page = await api.createInvoice(owner!, apiCluster, amt, what.trim())
+      const page = { url: await paymentPageUrl() }
       const from = seeker.data?.name ? ` from ${seeker.data.name}` : ''
       await Share.share({ message: `Payment request${from}: $${amt}${what.trim() ? ` for ${what.trim()}` : ''}. Pay here: ${page.url}` })
     } catch (e) {
@@ -116,15 +120,34 @@ export function GetPaid() {
    * way in, that is the https payment page (the solana: link inside the QR code is only for wallet
    * scanners). Without it, it is the wallet address.
    */
-  async function copyLink() {
-    setNote(null)
+  /**
+   * The payment page is made by the server for the signed-in wallet. With no session on this phone for the
+   * connected wallet (new install, another account, expired), sign in first (a free message, not a
+   * transaction), then make the page.
+   */
+  async function paymentPageUrl() {
+    const make = async () => (await api.createInvoice(owner!, apiCluster, amt, what.trim())).url
     try {
-      const text = linkReady ? (await api.createInvoice(owner!, apiCluster, amt, what.trim())).url : owner!
+      return await make()
+    } catch (e) {
+      if (!(e instanceof ApiError) || (e.status !== 401 && e.status !== 403)) throw e
+      if (!(await session.signIn())) throw new Error('Sign in with your wallet to make the payment link.')
+      return await make()
+    }
+  }
+
+  async function copyLink() {
+    setCopyNote(null)
+    setCopying(true)
+    try {
+      const text = linkReady ? await paymentPageUrl() : owner!
       await Clipboard.setStringAsync(text)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch (e) {
-      setNote(formatError(e))
+      setCopyNote(formatError(e))
+    } finally {
+      setCopying(false)
     }
   }
 
@@ -187,12 +210,18 @@ export function GetPaid() {
       </T>
 
       <Btn
+        busy={copying}
         disabled={!url}
         icon={copied ? 'checkmark' : 'copy-outline'}
         kind="soft"
         label={copied ? 'Copied' : linkReady ? 'Copy payment link' : 'Copy wallet address'}
         onPress={() => void copyLink()}
       />
+      {copyNote ? (
+        <T align="center" size={13}>
+          {copyNote}
+        </T>
+      ) : null}
 
       <View style={{ gap: 8 }}>
         <T weight="semibold">{s.autoInvest ? 'Amount' : 'Amount (optional)'}</T>
