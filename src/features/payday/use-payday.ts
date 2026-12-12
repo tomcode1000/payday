@@ -103,13 +103,24 @@ export function useHoldings() {
         }
       }
       const usdc = amounts.get(usdcMint!) ?? 0
+      // SOL counts toward your money on mainnet (test-mode SOL is worthless, so it is left out there).
+      let sol = 0
+      let solUsd = 0
+      if (mode === 'live') {
+        const [{ value: lamports }, price] = await Promise.all([
+          client.rpc.getBalance(toAddress(owner!), { commitment: 'confirmed' }).send(),
+          api.solPrice().catch(() => null),
+        ])
+        sol = Number(lamports) / 1e9
+        solUsd = price ? sol * price.usd : 0
+      }
       const held = [...stockByMint.entries()]
         .filter(([mint]) => (amounts.get(mint) ?? 0) > 0)
         .map(([mint, s]) => {
           const amount = amounts.get(mint)!
           return { mint, id: s.id, symbol: s.symbol, amount, valueUsd: amount * s.priceUsd }
         })
-      return { usdc, stocks: held, stocksUsd: held.reduce((t, h) => t + h.valueUsd, 0) }
+      return { usdc, sol, solUsd, stocks: held, stocksUsd: held.reduce((t, h) => t + h.valueUsd, 0) }
     },
   })
 }

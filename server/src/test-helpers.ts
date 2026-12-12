@@ -49,6 +49,10 @@ export function cgRoutes(opts: { spot?: number; updatedAtSec?: number; close?: n
       body: { 'usd-coin': { ngn: 1450.5, usd: 1 } },
     },
     {
+      match: /\/simple\/price\?ids=solana&/,
+      body: { solana: { usd: 200, last_updated_at: opts.updatedAtSec ?? Math.floor(Date.parse('2026-12-07T14:59:00Z') / 1000) } },
+    },
+    {
       match: /\/simple\/price\?ids=/,
       body: { [SPY.id]: { usd: spot, last_updated_at: opts.updatedAtSec ?? Math.floor(Date.parse('2026-12-07T14:59:00Z') / 1000) } },
     },

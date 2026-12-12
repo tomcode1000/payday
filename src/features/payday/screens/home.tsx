@@ -157,7 +157,7 @@ function Connected() {
     )
   }
 
-  const total = (holdings.data?.usdc ?? 0) + (holdings.data?.stocksUsd ?? 0)
+  const total = (holdings.data?.usdc ?? 0) + (holdings.data?.stocksUsd ?? 0) + (holdings.data?.solUsd ?? 0)
   const lastPayment = events.data?.events.find((e) => e.kind === 'payment' && e.amount)
   const lastUnsaved = lastPayment && ledger.data?.items.find((i) => i.signature === lastPayment.signature)?.status !== 'saved' ? lastPayment : undefined
   const stock = stocks.data?.stocks.find((x) => x.id === s.stockId)
@@ -186,7 +186,9 @@ function Connected() {
         <T size={38} style={{ letterSpacing: -1, lineHeight: 46 }} weight="heavy">
           {holdings.isLoading ? '…' : money.local(total)}
         </T>
-        <T muted size={14}>{`${money.local(holdings.data?.usdc ?? 0)} cash · ${money.local(holdings.data?.stocksUsd ?? 0)} in stocks`}</T>
+        <T muted size={14}>
+          {`${money.local(holdings.data?.usdc ?? 0)} cash · ${money.local(holdings.data?.stocksUsd ?? 0)} in stocks${holdings.data?.sol ? ` · ${money.local(holdings.data.solUsd)} in SOL` : ''}`}
+        </T>
       </View>
 
       <Pressable

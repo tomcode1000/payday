@@ -115,6 +115,7 @@ export const api = {
   authVerify: (owner: string, signature: string) => call<{ token: string; expiresAtMs: number }>('/auth/verify', { owner, signature }),
   seeker: (owner: string) => call<SeekerId>(`/seeker?owner=${encodeURIComponent(owner)}`),
   stocks: () => call<{ stocks: Stock[]; attribution: string }>('/stocks'),
+  solPrice: () => call<{ usd: number }>('/price/sol'),
   rate: (currency: string) => call<{ currency: string; perUsd: number }>(`/rate?currency=${encodeURIComponent(currency)}`),
   forget: (owner: string) => call<{ deleted: Record<string, number> }>('/forget', { owner }),
   check: (stockId: string, usdc: string, maxPremiumBps?: number) => call<CheckResult>('/check', { stockId, usdc, maxPremiumBps }),

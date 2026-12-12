@@ -90,6 +90,11 @@ describe('routes', () => {
     expect((await call('GET', '/rate?currency=NGN')).body).toEqual({ currency: 'ngn', perUsd: 1450.5 })
   })
 
+  it('GET /price/sol gives CoinGecko\'s SOL price for the balance', async () => {
+    const { call } = await start()
+    expect((await call('GET', '/price/sol')).body).toEqual({ usd: 200, attribution: 'Data by CoinGecko' })
+  })
+
   it('GET /research judges the stock from 90 days of CoinGecko prices plus the live price', async () => {
     const DAY = 86_400_000
     const prices = Array.from({ length: 91 }, (_, i) => [NOW - (91 - i) * DAY, 600 * (1 + 0.002 * i + (i % 2 ? 0.002 : 0))])
