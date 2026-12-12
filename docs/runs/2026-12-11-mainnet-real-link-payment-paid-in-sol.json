@@ -1,0 +1,33 @@
+{
+  "what": "Real-money link payment on Solana mainnet: a client paid a $2 Payday payment link with SOL",
+  "ranAt": "2026-12-11T16:58:14.000Z",
+  "signature": "4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ",
+  "explorer": "https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ",
+  "slot": 480277703,
+  "status": "confirmed, no error",
+  "client": {
+    "address": "EHZcAGtjXiQH93zZN9UaE8ex6yauwCRS5Bd7xiuhkcib",
+    "paidWith": "SOL",
+    "solIntoSwap": "0.035181539",
+    "solSpentIncludingFees": "0.03597242",
+    "networkFeeLamports": 36406
+  },
+  "freelancer": {
+    "address": "4D7ziB5KJGRGJ3tAqMEsQ2haSzGsNK12c4TsefKQi1wH",
+    "requested": "2 USDC",
+    "usdcBefore": "0",
+    "usdcAfter": "2",
+    "investShare": "20% = $0.40",
+    "decision": "small: the share was under the $0.50 minimum (MIN_INVEST), so the whole payment landed as USDC and the ledger logged $0.40 as skipped"
+  },
+  "inOneTransaction": [
+    "Compute budget",
+    "Jupiter ExactOutRoute: the client's SOL converted to exactly 2.000000 USDC",
+    "Create the freelancer's USDC account (paid by the client)",
+    "USDC transfer to the freelancer with the Solana Pay reference",
+    "Memo: payday:paywith:v1:bbf69cb3bda024f35929efb8961a2379e696a292a8a57b3407bc4644a9aabcd2"
+  ],
+  "memo": "payday:paywith:v1:bbf69cb3bda024f35929efb8961a2379e696a292a8a57b3407bc4644a9aabcd2",
+  "computeUnitsConsumed": 145263,
+  "readBackFrom": "mainnet-beta getTransaction (jsonParsed), token balances before and after"
+}
