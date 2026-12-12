@@ -12,7 +12,19 @@ A native Android app for Solana Seeker (and any Android phone), built for [Long 
 [![Jupiter](https://img.shields.io/badge/swaps-Jupiter-19FB9B)](#how-solana-is-used)
 [![Expo](https://img.shields.io/badge/app-Expo%20%2F%20React%20Native-000020)](#run-it)
 
-**Website:** [payday.54-255-109-186.sslip.io](https://payday.54-255-109-186.sslip.io) · **APK:** [download for Android](https://payday.54-255-109-186.sslip.io/download/android) · **Demo video:** coming before submission
+**Website:** [payday.quorumhq.xyz](https://payday.quorumhq.xyz) · **APK:** [download for Android](https://payday.quorumhq.xyz/download/android) · **Demo video:** coming before submission
+
+## On a real phone, on mainnet
+
+Taken on an Android phone on 11 Dec 2026, after a real client paid a $2 Payday link with SOL ([transaction](https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ)).
+
+<table>
+<tr>
+<td align="center"><img src="docs/assets/phone/home-paid.jpg" width="230" alt="Home: You got paid $2.00, with the option to invest 20% in NVDAx"><br><sub><b>Paid.</b> The $2 arrived as USDC; Home offers to invest 20% in NVDAx.</sub></td>
+<td align="center"><img src="docs/assets/phone/ledger-skipped.png" width="230" alt="Ledger: $0.40 skipped, would be $0.40 today"><br><sub><b>Ledger.</b> The $0.40 share was under the $0.50 minimum, so it is logged as skipped and tracked against today's price.</sub></td>
+<td align="center"><img src="docs/assets/phone/price-guard.png" width="230" alt="Invest: Price is high, 0.26% above CoinGecko's market price"><br><sub><b>Price guard.</b> Minutes later the route was 0.26% over CoinGecko's price, above the limit, so Payday said wait.</sub></td>
+</tr>
+</table>
 
 ## For judges
 
