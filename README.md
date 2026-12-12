@@ -11,8 +11,9 @@ A native Android app for Solana Seeker (and any Android phone), built for [Long 
 [![Solana Mobile](https://img.shields.io/badge/Solana%20Mobile-Mobile%20Wallet%20Adapter-9945FF)](#how-solana-mobile-is-used)
 [![Jupiter](https://img.shields.io/badge/swaps-Jupiter-19FB9B)](#how-solana-is-used)
 [![Expo](https://img.shields.io/badge/app-Expo%20%2F%20React%20Native-000020)](#run-it)
+[![Demo video](https://img.shields.io/badge/demo-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/DGB1V2RW5sc)
 
-**Website:** [payday.quorumhq.xyz](https://payday.quorumhq.xyz) · **APK:** [download for Android](https://payday.quorumhq.xyz/download/android) · **Demo video:** coming before submission
+**Website:** [payday.quorumhq.xyz](https://payday.quorumhq.xyz) · **APK:** [download for Android](https://payday.quorumhq.xyz/download/android) · **Demo video:** [watch on YouTube (2:28)](https://youtu.be/DGB1V2RW5sc)
 
 ## On a real phone, on mainnet
 
