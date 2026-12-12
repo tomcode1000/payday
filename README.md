@@ -16,7 +16,23 @@ A native Android app for Solana Seeker (and any Android phone), built for [Long 
 
 ## On a real phone, on mainnet
 
-Taken on an Android phone on 11 Dec 2026, after a real client paid a $2 Payday link with SOL ([transaction](https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ)).
+Two real-money payments through Payday links, both on Solana mainnet:
+
+| Date | What happened | Proof |
+|---|---|---|
+| 12 Dec 2026 | A client paid a **$2 link**. One transaction landed **$1.40 as USDC and $0.60 as 0.0046851 NVIDIA xStock** in the freelancer's wallet: invested on the way in. | [Solscan](https://solscan.io/tx/5s2Sd7b688oMo1Mq68Ufube41yoRsptCFseBKDfHajUvE13ZN5Ek34wHjnwnV2Xy1kK1ggdFLqLmX7B7X8ZFY36k) · [saved run](docs/runs/2026-12-12-mainnet-real-link-payment-invested-on-the-way-in.json) |
+| 11 Dec 2026 | A client paid a **$2 link with SOL**. One transaction converted it to **exactly 2 USDC** for the freelancer. The 20% share was under the $0.50 minimum, so it landed as USDC and was logged as skipped. | [Solscan](https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ) · [saved run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json) |
+
+**12 Dec: invested on the way in.**
+
+<table>
+<tr>
+<td align="center"><img src="docs/assets/phone/link-invest-on-the-way.jpg" width="230" alt="Get paid: a $2 link with Invest on the way in turned on; if they pay now, $1.4 lands as USDC and $0.6 goes into NVIDIA xStock"><br><sub><b>The link.</b> $2, invest on the way in: on. The preview says what will land before the client pays.</sub></td>
+<td align="center"><img src="docs/assets/phone/home-invested.jpg" width="230" alt="Home: Your money $2.00, $1.40 cash and $0.60 in stocks"><br><sub><b>Paid, already invested.</b> $1.40 cash and $0.60 in NVDAx, from one transaction.</sub></td>
+</tr>
+</table>
+
+**11 Dec: paid with SOL.**
 
 <table>
 <tr>
@@ -37,6 +53,7 @@ Every claim below links to evidence you can check yourself.
 | Only the wallet owner can change their settings; the repo was security-reviewed | Wallet sign-in (one free signature, ed25519 checked against a one-time nonce, HMAC session bound to the wallet) guards settings, recorded buys, payment pages and test mode. Per-client rate limits, a treasury-wide daily cap, a strict CSP on the payment page, and a full git-history secret scan. 9 findings fixed, each with a test. [Security review](docs/security.md) · [auth tests](server/src/auth.test.ts) |
 | Clients see a verified Seeker name, not an address | The payment page and the wallet say **"Pay alice.skr"** with a **Verified Seeker owner** badge, both read from Solana mainnet with Solana Mobile's own `skr-domain` and `skr-genesis-token` packages, never typed in. Live check: `alice.skr` resolved, Genesis Token found, in 1.3 s. [Saved run](docs/runs/2026-12-08-seeker-identity.json) · [code](server/src/seeker.ts) · [rule + tests](src/core/seeker.test.ts) |
 | Clients can pay with any token they hold, and it still works on mainnet | The same link, paid with **SOL, BONK or JUP**: one mainnet transaction converts the token to exactly the payment (Jupiter ExactOut), then splits it. Simulated on Solana mainnet, nothing signed or sent: the freelancer ends with exactly the USDC share plus the stock above Jupiter's minimum (up to 1190 of 1232 bytes). [SOL $500](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-sol.json) · [BONK $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-bonk.json) · [JUP $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-jup.json) · [code](server/src/convert.ts) |
+| A real client payment arrived already invested on mainnet | On 12 Dec 2026 a client paid a **$2 link**. One mainnet transaction sent **$1.40 USDC** to the freelancer and bought **0.0046851 NVDAx** with the other **$0.60**, straight into the freelancer's wallet, with the memo `payday:auto:v1:<hash>`. [Solscan](https://solscan.io/tx/5s2Sd7b688oMo1Mq68Ufube41yoRsptCFseBKDfHajUvE13ZN5Ek34wHjnwnV2Xy1kK1ggdFLqLmX7B7X8ZFY36k) · [saved run](docs/runs/2026-12-12-mainnet-real-link-payment-invested-on-the-way-in.json) |
 | A real client paid a Payday link with SOL on mainnet | On 11 Dec 2026 a separate client wallet paid a **$2 link with 0.0352 SOL**. One mainnet transaction converted it to **exactly 2 USDC** (Jupiter ExactOut) in the freelancer's wallet and wrote the memo `payday:paywith:v1:<hash>`. The invest share (20% = $0.40) was under the $0.50 minimum, so the whole payment landed as USDC and the ledger logged it as skipped, as designed. [Solscan](https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ) · [saved run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json) |
 | A client paid with SOL end to end (test mode) | A separate client wallet paid a $10 link with **0.1702 devnet SOL**, priced at CoinGecko's live SOL price; the freelancer got 9 test USDC + test SPYx; one memo `payday:paywith:v1:<hash>` binds the conversion and the invest terms; the watcher logged it. [Explorer](https://explorer.solana.com/tx/5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m?cluster=devnet) · [saved run](docs/runs/2026-12-08-paywith-devnet-e2e.json) |
 | The client is never charged a bad conversion rate | Before converting, the swap rate is checked against CoinGecko's price for that token: over 2% worse, stale data, high price impact or no CoinGecko price, and the conversion is refused (the wallet says why). [Rules](src/core/pay-with.ts) · [tests](src/core/pay-with.test.ts) |
@@ -56,7 +73,7 @@ Every claim below links to evidence you can check yourself.
 |---|---|
 | CoinGecko prices, tokenized-stock list, local currency, history | **Live** (CoinGecko API) |
 | Fair-price check against real Jupiter quotes | **Live** (Solana mainnet quotes) |
-| Link payments that invest on the way in (Solana Pay transaction requests) | **Mainnet: live**: a real $2 link payment paid in SOL on 11 Dec ([run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json)); investing on the way in simulated against live mainnet state. **Devnet: live** in test mode |
+| Link payments that invest on the way in (Solana Pay transaction requests) | **Mainnet: live**: a real $2 link payment invested $0.60 in NVDAx on the way in on 12 Dec ([run](docs/runs/2026-12-12-mainnet-real-link-payment-invested-on-the-way-in.json)), and a real $2 link payment paid in SOL on 11 Dec ([run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json)). **Devnet: live** in test mode |
 | `.skr` name and Seeker Genesis Token on the payment page, the wallet prompt and the app's home screen | **Live**, read from mainnet (needs the freelancer's wallet to have a `.skr` name or a Genesis Token) |
 | Paying a link with another token (SOL, BONK, JUP, WIF, JTO or any token CoinGecko prices) | **Mainnet: live** with SOL (a real client payment on 11 Dec), simulated with BONK and JUP. **Devnet: live** with devnet SOL, converted at CoinGecko's live SOL price (test mode has no swap venue) |
 | Mainnet buys from the notification (xStocks via Jupiter) | **Built and simulated** on mainnet through the live server on 9 Dec (price check "buy", Jupiter swap succeeds; nothing signed). Real buys are signed in your own wallet |
@@ -65,7 +82,7 @@ Every claim below links to evidence you can check yourself.
 | App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
 | Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
 | Stock research (earned, borrowed or not rising) in Settings and on the Invest screen | **Live** (CoinGecko history plus the live price, asked again every time it opens) |
-| Home-screen widget (Android): invested, skipped, last payday; tap opens Payday | **Built** (refreshes when the ledger loads and every 30 minutes from the server; labelled in test mode; cleared on disconnect or Delete my data). Not yet checked on a phone |
+| Home-screen widget (Android): invested, skipped, last payday; tap the amounts to hide them (****), tap anywhere else to open Payday | **Live** on an Android phone (refreshes when the ledger loads and every 30 minutes from the server; the hidden setting is kept; labelled in test mode; cleared on disconnect or Delete my data) |
 | NFC tap-to-pay | 🚧 not built |
 
 ## The problem
@@ -115,6 +132,7 @@ All calls go through [`server/src/coingecko.ts`](server/src/coingecko.ts), with 
 | `/coins/{id}/market_chart/range` | The price at the last US market close |
 | `/coins/{id}/market_chart` | Hourly and daily history for charts, the evals and the stock research (earned or borrowed) |
 | `/simple/price?ids=usd-coin&vs_currencies=<fiat>` | Your balance and payments in local currency (40+ currencies, such as NGN) |
+| `/simple/price?ids=solana` | The SOL in your wallet, counted in your balance on Home |
 | `/simple/supported_vs_currencies` | The currency picker |
 | `/simple/token_price/solana?contract_addresses=` | The reference price of whatever token a client pays with (SOL, BONK, JUP, any long-tail token), so a conversion is never done at a bad rate |
 

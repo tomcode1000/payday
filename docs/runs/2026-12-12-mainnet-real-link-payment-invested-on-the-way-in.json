@@ -1,0 +1,38 @@
+{
+  "what": "Real-money link payment on Solana mainnet: a client paid a $2 Payday link and it landed already invested, $1.40 as USDC and $0.60 in NVIDIA xStock, in one transaction",
+  "ranAt": "2026-12-12T12:33:41.000Z",
+  "signature": "5s2Sd7b688oMo1Mq68Ufube41yoRsptCFseBKDfHajUvE13ZN5Ek34wHjnwnV2Xy1kK1ggdFLqLmX7B7X8ZFY36k",
+  "explorer": "https://solscan.io/tx/5s2Sd7b688oMo1Mq68Ufube41yoRsptCFseBKDfHajUvE13ZN5Ek34wHjnwnV2Xy1kK1ggdFLqLmX7B7X8ZFY36k",
+  "slot": 480606760,
+  "status": "confirmed, no error",
+  "client": {
+    "address": "4D7ziB5KJGRGJ3tAqMEsQ2haSzGsNK12c4TsefKQi1wH",
+    "paidWith": "USDC",
+    "usdcBefore": "2",
+    "usdcAfter": "0",
+    "networkFeeLamports": 145000
+  },
+  "freelancer": {
+    "address": "EHZcAGtjXiQH93zZN9UaE8ex6yauwCRS5Bd7xiuhkcib",
+    "requested": "2 USDC",
+    "rule": "invest 30% in NVIDIA xStock (NVDAx), on the way in",
+    "usdcBefore": "0",
+    "usdcAfter": "1.4",
+    "nvdaxBefore": "0 (no account yet)",
+    "nvdaxAfter": "0.0046851",
+    "nvdaxMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "effectivePricePerShareUsd": "128.06 (0.60 / 0.0046851)",
+    "decision": "fair: CoinGecko said the price was fair when the link transaction was built, so 30% ($0.60) went into NVDAx"
+  },
+  "inOneTransaction": [
+    "Compute budget",
+    "Create the freelancer's USDC account if needed (paid by the client)",
+    "USDC transfer of 1.4 to the freelancer with the Solana Pay reference",
+    "Create the freelancer's NVDAx account and the client's working accounts (paid by the client)",
+    "Jupiter route: 0.6 USDC into 0.0046851 NVDAx, delivered to the freelancer's own NVDAx account",
+    "Memo: payday:auto:v1:9ee2e6b41acf465af96376a043cac5cef49959cbce5538a457d606e92f117774"
+  ],
+  "memo": "payday:auto:v1:9ee2e6b41acf465af96376a043cac5cef49959cbce5538a457d606e92f117774",
+  "computeUnitsConsumed": 173770,
+  "readBackFrom": "mainnet-beta getTransaction (jsonParsed), token balances before and after"
+}
