@@ -1,5 +1,5 @@
 // Solana Pay transfer requests (https://docs.solanapay.com/spec), used by
-// the "Get paid" screen: the payer scans the QR code (or taps by NFC) and
+// the "Get paid" screen: the payer scans the QR code and
 // their wallet fills in recipient, amount and token.
 
 export interface TransferRequest {

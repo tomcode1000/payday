@@ -54,6 +54,7 @@ Every claim below links to evidence you can check yourself.
 | Only the wallet owner can change their settings; the repo was security-reviewed | Wallet sign-in (one free signature, ed25519 checked against a one-time nonce, HMAC session bound to the wallet) guards settings, recorded buys, payment pages and test mode. Per-client rate limits, a treasury-wide daily cap, a strict CSP on the payment page, and a full git-history secret scan. 9 findings fixed, each with a test. [Security review](docs/security.md) · [auth tests](server/src/auth.test.ts) |
 | Clients see a verified Seeker name, not an address | The payment page and the wallet say **"Pay alice.skr"** with a **Verified Seeker owner** badge, both read from Solana mainnet with Solana Mobile's own `skr-domain` and `skr-genesis-token` packages, never typed in. Live check: `alice.skr` resolved, Genesis Token found, in 1.3 s. [Saved run](docs/runs/2026-12-08-seeker-identity.json) · [code](server/src/seeker.ts) · [rule + tests](src/core/seeker.test.ts) |
 | Clients can pay with any token they hold, and it still works on mainnet | The same link, paid with **SOL, BONK or JUP**: one mainnet transaction converts the token to exactly the payment (Jupiter ExactOut), then splits it. Simulated on Solana mainnet, nothing signed or sent: the freelancer ends with exactly the USDC share plus the stock above Jupiter's minimum (up to 1190 of 1232 bytes). [SOL $500](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-sol.json) · [BONK $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-bonk.json) · [JUP $100](docs/runs/2026-12-08-autopay-mainnet-simulation-paywith-jup.json) · [code](server/src/convert.ts) |
+| Paid some other way? Payday notices and asks: invest in two taps from the notification | On 11 Dec a real $2 mainnet payment to the wallet raised a push on an Android phone: *"You got paid $2. Invest 20% ($0.4) in NVIDIA xStock?"* Tap 1 opens the CoinGecko price check (fair); tap 2 is Buy, approved in your own wallet. The server watches only your public address. [Video, 1:44](https://youtu.be/DGB1V2RW5sc?t=104) · [watcher](server/src/watcher.ts) · [push wording](server/src/push.ts) · [watcher tests](server/src/watcher.test.ts) · [push tests](server/src/push-store.test.ts) |
 | A real client payment arrived already invested on mainnet | On 12 Dec 2026 a client paid a **$2 link**. One mainnet transaction sent **$1.40 USDC** to the freelancer and bought **0.0046851 NVDAx** with the other **$0.60**, straight into the freelancer's wallet, with the memo `payday:auto:v1:<hash>`. [Solscan](https://solscan.io/tx/5s2Sd7b688oMo1Mq68Ufube41yoRsptCFseBKDfHajUvE13ZN5Ek34wHjnwnV2Xy1kK1ggdFLqLmX7B7X8ZFY36k) · [saved run](docs/runs/2026-12-12-mainnet-real-link-payment-invested-on-the-way-in.json) |
 | A real client paid a Payday link with SOL on mainnet | On 11 Dec 2026 a separate client wallet paid a **$2 link with 0.0352 SOL**. One mainnet transaction converted it to **exactly 2 USDC** (Jupiter ExactOut) in the freelancer's wallet and wrote the memo `payday:paywith:v1:<hash>`. The invest share (20% = $0.40) was under the $0.50 minimum, so the whole payment landed as USDC and the ledger logged it as skipped, as designed. [Solscan](https://solscan.io/tx/4darChtvxQYoTV9JMg7QvM4gbKDJjUEKL58t9xbcPo1q3XcWD8PJHsHNHr8deRhE3Kb5NU2ZFxjFRVq5oVrMeQhQ) · [saved run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json) |
 | A client paid with SOL end to end (test mode) | A separate client wallet paid a $10 link with **0.1702 devnet SOL**, priced at CoinGecko's live SOL price; the freelancer got 9 test USDC + test SPYx; one memo `payday:paywith:v1:<hash>` binds the conversion and the invest terms; the watcher logged it. [Explorer](https://explorer.solana.com/tx/5yuwWgTKapKe18nNF1AB6weebAvQoVmuYuru6WrTZYwP5o3wvQH8D98tioeQZWGFfVHCTRtzArPL6quNQLYE2w4m?cluster=devnet) · [saved run](docs/runs/2026-12-08-paywith-devnet-e2e.json) |
@@ -81,10 +82,9 @@ Every claim below links to evidence you can check yourself.
 | Test mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in test mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
 | App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
-| Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | Built, with Firebase (FCM) for delivery when the app is closed |
+| Push notifications ("already invested", or Invest 10% / Invest 20% / Not now) | **Live on an Android phone**: on 11 Dec a real $2 mainnet payment pushed *"You got paid $2. Invest 20% ($0.4) in NVIDIA xStock? Payday checks the price first."*; one tap opened the price check (fair), the next opened the wallet to buy ([video, 1:44](https://youtu.be/DGB1V2RW5sc?t=104)). Delivered with Firebase (FCM), also when the app is closed |
 | Stock research (earned, borrowed or not rising) in Settings and on the Invest screen | **Live** (CoinGecko history plus the live price, asked again every time it opens) |
 | Home-screen widget (Android): invested, skipped, last payday; tap the amounts to hide them (****), tap anywhere else to open Payday | **Live** on an Android phone (refreshes when the ledger loads and every 30 minutes from the server; the hidden setting is kept; labelled in test mode; cleared on disconnect or Delete my data) |
-| NFC tap-to-pay | 🚧 not built |
 
 ## The problem
 
@@ -106,7 +106,9 @@ Payday has one promise: **every payment invests a slice in US stocks, at a fair 
    **No USDC? Pay with any token.** On the payment page the client picks SOL, BONK, JUP, WIF or JTO (any Solana token CoinGecko prices works). The same transaction first swaps it into exactly the payment through Jupiter, then splits it as above. Payday checks the swap rate against CoinGecko's price for that token first and refuses anything over 2% worse. The wallet shows: *"Pay about 8.53 SOL ($500 at a rate checked against CoinGecko) to 9X1m…: they receive $450 in USDC and $50 in SP500 xStock."*
 3. **You get the news.** *"You got paid $500. $50 went into SP500 xStock on the way in, at a fair price. Nothing to do."* You sign nothing; Payday never holds the money.
 
-### Any other payment: two taps
+### Paid any other way? Invest in two taps, right from the notification
+
+A client paid by plain transfer, an exchange withdrawal or another app? Payday still notices, and asks. [See it on a real phone (video, 1:44)](https://youtu.be/DGB1V2RW5sc?t=104).
 
 1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address.
 2. **Push.** *"You got paid $500 (₦725,250). Invest 10% ($50) in stocks?"* with Invest buttons on the notification.
@@ -139,12 +141,26 @@ All calls go through [`server/src/coingecko.ts`](server/src/coingecko.ts), with 
 
 Data by [CoinGecko](https://www.coingecko.com/en/api).
 
+**Where CoinGecko is credited.** Every place that shows CoinGecko data says so, following CoinGecko's [attribution guide](https://www.coingecko.com/en/api):
+
+| Where | What it says |
+|---|---|
+| Home, under your balance (stocks and SOL valued at CoinGecko prices) | *Prices by CoinGecko* ([home.tsx](src/features/payday/screens/home.tsx)) |
+| Invest, under every price check | *Price data by CoinGecko · Not financial advice*, plus *"You pay +0.22% versus CoinGecko's market price"* ([save.tsx](src/features/payday/screens/save.tsx)) |
+| Stock research card | *Researching NVDAx on CoinGecko…* and the verdict built from CoinGecko prices ([research-card.tsx](src/features/payday/screens/research-card.tsx)) |
+| Ledger (stock chart, what you skipped) | *Price data by CoinGecko* and *Prices: CoinGecko* ([ledger.tsx](src/features/payday/screens/ledger.tsx)) |
+| Get paid (link preview) | *Price checked against CoinGecko just now* ([get-paid.tsx](src/features/payday/screens/get-paid.tsx)) |
+| Settings (stock list, currencies, price guard) | *Stock list, prices and exchange rates by CoinGecko* ([settings.tsx](src/features/payday/screens/settings.tsx)) |
+| The client's payment page | Footer link *Price data by CoinGecko* ([invoice.ts](server/src/invoice.ts), pinned by a test) |
+| Every server answer with prices | `"attribution": "Price data by CoinGecko"` in the JSON ([app.ts](server/src/app.ts)) |
+| Website and download page | *Price data by CoinGecko*, linked ([site/](site/)) |
+
 ## How Solana Mobile is used
 
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), tested on an Android phone with a standard Solana wallet app. Phantom, Solflare and the Seeker's Seed Vault speak the same protocol; we have not tested on a Seeker device yet.
 - **Seeker identity:** the freelancer's `.skr` name and Seeker Genesis Token, read from Solana mainnet with [`@solana-mobile/skr-domain`](https://www.npmjs.com/package/@solana-mobile/skr-domain) and [`@solana-mobile/skr-genesis-token`](https://www.npmjs.com/package/@solana-mobile/skr-genesis-token). Clients see *"Pay tolu.skr"* on the payment page, in their wallet's prompt ("Pay $500 to tolu.skr: …") and in the shared message, with a **Verified Seeker owner** badge when the wallet holds a Genesis Token: proof the person is a real Seeker owner, not an address someone pasted. The name shown is the wallet's chosen primary name (verified to still be owned by it), or else its only `.skr` name, and only if that name is non-transferable and owned by the wallet, so a name someone sent to the wallet is never shown. Names are cleaned and HTML-escaped, lookups are cached, time-limited and capped per minute, and a failed lookup just shows the address. ([`seeker.ts`](server/src/seeker.ts))
-- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen). NFC tap-to-pay is 🚧 not built.
+- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen).
 
 ## How Solana is used
 

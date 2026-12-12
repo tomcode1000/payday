@@ -189,6 +189,7 @@ function Connected() {
         <T muted size={14}>
           {`${money.local(holdings.data?.usdc ?? 0)} cash · ${money.local(holdings.data?.stocksUsd ?? 0)} in stocks${holdings.data?.sol ? ` · ${money.local(holdings.data.solUsd)} in SOL` : ''}`}
         </T>
+        <T muted size={12}>Prices by CoinGecko</T>
       </View>
 
       <Pressable
