@@ -174,6 +174,8 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 
 For judges who want to try everything with a test wallet and no money:
 
+**Any Mobile Wallet Adapter wallet works**, including Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mock-mwa-wallet) (Mock MWA Wallet): Connect wallet opens Android's wallet picker, which lists every installed MWA wallet. Payday asks only for the standard MWA calls (authorize, sign in with a message signature, sign and send transactions), nothing specific to one wallet. Tested on a real Android phone with Phantom and Solflare.
+
 1. The app starts on mainnet (real money). Switch to **Test mode** in Settings → Network: it runs on Solana devnet, every screen shows a "Test mode" label, and Home gets a **Try a test payment** card.
 2. **Link payment (zero taps):** Get paid → *Invest on the way in* On → amount `500` → **Simulate the client paying through your link**. The demo client pays through your link; 450 test USDC and the test stock land in your wallet, and the push says *"$50 went into SP500 xStock on the way in"*. To pay the link from a second wallet instead, scan the QR code with Phantom on devnet.
 3. **Pay with SOL instead of USDC:** tap **Simulate the client paying in SOL** to see the SOL amount at CoinGecko's live price. To see SOL actually move, share the payment page, pick **SOL**, and pay from a second devnet wallet (free devnet SOL at [faucet.solana.com](https://faucet.solana.com)).
