@@ -37,7 +37,10 @@ export function ago(thenMs: number, nowMs: number): string {
   return `${Math.floor(h / 24)}d ago`
 }
 
-export function widgetView(s: WidgetSnapshot | null, nowMs: number): WidgetView {
+/** What a hidden amount shows: tap the numbers on the widget to hide or show them. */
+export const HIDDEN = '****'
+
+export function widgetView(s: WidgetSnapshot | null, nowMs: number, hidden = false): WidgetView {
   if (!s) {
     return { state: 'connect', title: 'Payday', invested: 'Get paid.', skipped: 'Already invested.', footer: 'Tap to connect your wallet', testMode: false }
   }
@@ -46,8 +49,8 @@ export function widgetView(s: WidgetSnapshot | null, nowMs: number): WidgetView 
   return {
     state: 'ready',
     title: s.cluster === 'devnet' ? 'Payday · Test mode' : 'Payday',
-    invested: `${money(s.savedUsd)} invested`,
-    skipped: s.skippedUsd > 0 ? `${money(s.skippedUsd)} skipped` : 'Nothing skipped',
+    invested: `${hidden ? HIDDEN : money(s.savedUsd)} invested`,
+    skipped: hidden ? `${HIDDEN} skipped · tap to show` : s.skippedUsd > 0 ? `${money(s.skippedUsd)} skipped` : 'Nothing skipped',
     footer: s.lastPaymentAtMs ? `Last payday ${ago(s.lastPaymentAtMs, nowMs)}` : 'Share your link to get paid',
     testMode: s.cluster === 'devnet',
   }

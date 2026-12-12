@@ -44,6 +44,14 @@ describe('home-screen widget', () => {
     expect(v.testMode).toBe(true)
   })
 
+  it('hides the amounts for privacy when the numbers are tapped', () => {
+    const v = widgetView(snap, NOW, true)
+    expect(v.invested).toBe('**** invested')
+    expect(v.skipped).toBe('**** skipped · tap to show')
+    expect(JSON.stringify(v)).not.toMatch(/214|58/)
+    expect(v.footer).toBe('Last payday 2d ago')
+  })
+
   it('says nothing skipped and invites a first payment when empty', () => {
     const v = widgetView({ ...snap, skippedUsd: 0, lastPaymentAtMs: null }, NOW)
     expect(v.skipped).toBe('Nothing skipped')

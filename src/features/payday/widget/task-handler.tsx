@@ -5,8 +5,8 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget'
 import { ledgerPath, snapshotFrom, widgetView, type WidgetSnapshot } from '@/core/widget'
 
 import { API_URL } from '../config'
-import { PaydayWidget } from './payday-widget'
-import { loadSnapshot, saveSnapshot } from './store'
+import { PaydayWidget, TOGGLE_PRIVACY } from './payday-widget'
+import { loadHidden, loadSnapshot, saveHidden, saveSnapshot } from './store'
 
 async function refresh(s: WidgetSnapshot): Promise<WidgetSnapshot> {
   const ctrl = new AbortController()
@@ -25,11 +25,19 @@ async function refresh(s: WidgetSnapshot): Promise<WidgetSnapshot> {
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
-  if (props.widgetAction === 'WIDGET_DELETED' || props.widgetAction === 'WIDGET_CLICK') return
+  if (props.widgetAction === 'WIDGET_DELETED') return
+  if (props.widgetAction === 'WIDGET_CLICK') {
+    if (props.clickAction !== TOGGLE_PRIVACY) return
+    const hidden = !loadHidden()
+    saveHidden(hidden)
+    props.renderWidget(<PaydayWidget view={widgetView(loadSnapshot(), Date.now(), hidden)} />)
+    return
+  }
   const saved = loadSnapshot()
-  props.renderWidget(<PaydayWidget view={widgetView(saved, Date.now())} />)
+  const hidden = loadHidden()
+  props.renderWidget(<PaydayWidget view={widgetView(saved, Date.now(), hidden)} />)
   if (saved && props.widgetAction === 'WIDGET_UPDATE') {
     const fresh = await refresh(saved)
-    props.renderWidget(<PaydayWidget view={widgetView(fresh, Date.now())} />)
+    props.renderWidget(<PaydayWidget view={widgetView(fresh, Date.now(), hidden)} />)
   }
 }
