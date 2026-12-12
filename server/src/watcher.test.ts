@@ -94,6 +94,25 @@ describe('Watcher', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('a re-registration right after a payment does not swallow it (the app re-registers when Home opens)', async () => {
+    const { chain, sent, w, store } = setup()
+    await w.watch(store.get(OWNER, 'mainnet')!)
+    chain.pay('fresh', 500_000_000n) // lands; no scan has run yet
+    await w.watch(store.get(OWNER, 'mainnet')!, { firstTime: false })
+    await new Promise((r) => setTimeout(r, 10))
+    expect(sent).toHaveLength(1)
+    expect(await w.scan(OWNER, 'mainnet')).toBe(0) // and never twice
+    expect(sent).toHaveLength(1)
+  })
+
+  it('a first registration still ignores older history', async () => {
+    const { chain, sent, w, store } = setup()
+    chain.pay('before-signup', 500_000_000n)
+    await w.watch(store.get(OWNER, 'mainnet')!, { firstTime: true })
+    expect(await w.scan(OWNER, 'mainnet')).toBe(0)
+    expect(sent).toHaveLength(0)
+  })
+
   it('never pushes for payments that happened before watching started', async () => {
     const { chain, sent, w, store } = setup()
     chain.pay('old', 500_000_000n)

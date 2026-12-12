@@ -185,6 +185,13 @@ export function createApp(d: AppDeps): Server {
       return { currency: currency.toLowerCase(), perUsd: await d.cg.fiatRate(currency) }
     },
 
+    // SOL's price, so the app's balance counts the SOL in the wallet too.
+    'GET /price/sol': async () => {
+      const sol = (await d.cg.spot(['solana'])).get('solana')
+      if (!sol) throw new HttpError(502, 'No SOL price from CoinGecko right now.')
+      return { usd: sol.usd, attribution: 'Data by CoinGecko' }
+    },
+
     // Stock research: 90 days of CoinGecko history (cached up to 30 min, past days don't change)
     // plus the live price as the newest point, so every open reflects the price now.
     'GET /research': async (_req, url) => {
@@ -261,8 +268,9 @@ export function createApp(d: AppDeps): Server {
       }
       if (!/^[a-z]{3,4}$/.test(reg.currency)) throw new HttpError(400, 'Bad currency')
       validateRule({ percentBps: reg.percentBps, minPayment: BigInt(reg.minPayment), maxSave: null, basket: reg.basket })
+      const firstTime = !d.store.get(reg.owner, reg.cluster)
       d.store.upsert(reg)
-      await d.watcher.watch(reg)
+      await d.watcher.watch(reg, { firstTime })
       return { ok: true, registration: reg }
     },
 

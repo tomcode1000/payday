@@ -81,7 +81,8 @@ const app = createApp({
 
 for (const reg of store.all()) {
   if (reg.cluster === 'devnet' && !judgeCfg) continue
-  watcher.watch(reg).catch((e) => console.error('watch failed', reg.owner, e))
+  // Already registered: history was marked at sign-up, and payments made while the server was down still count.
+  watcher.watch(reg, { firstTime: false }).catch((e) => console.error('watch failed', reg.owner, e))
 }
 watcher.startPolling(Number(env.POLL_MS ?? 20_000))
 

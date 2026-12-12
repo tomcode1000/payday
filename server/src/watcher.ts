@@ -46,17 +46,23 @@ export class Watcher {
     return (this.d.now ?? Date.now)()
   }
 
-  /** Start watching; existing history is marked seen so we never push old payments. */
-  async watch(reg: Registration): Promise<void> {
+  /**
+   * Start watching. On a wallet's first registration its existing history is marked seen, so we never
+   * push old payments. On a re-registration (the app re-sends settings every time Home opens) nothing is
+   * marked: a payment that landed seconds earlier is still unprocessed, so we scan for it right away.
+   */
+  async watch(reg: Registration, opts: { firstTime?: boolean } = {}): Promise<void> {
+    const firstTime = opts.firstTime ?? true
     const k = `${reg.cluster}:${reg.owner}`
     const chain = this.d.chains[reg.cluster]
     const ata = watchedAccount(reg, this.d.usdcMint[reg.cluster])
-    for (const sig of await chain.recentSignatures(ata, 25).catch(() => [])) this.d.store.markSeen(sig, this.now())
+    if (firstTime) for (const sig of await chain.recentSignatures(ata, 25).catch(() => [])) this.d.store.markSeen(sig, this.now())
     this.subs.get(k)?.()
     this.subs.set(
       k,
       chain.onAccountChange(ata, () => this.scanQuietly(reg.owner, reg.cluster)),
     )
+    if (!firstTime) this.scanQuietly(reg.owner, reg.cluster)
   }
 
   /** Stop watching a wallet (after it deleted its data). */
