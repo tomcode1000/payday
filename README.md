@@ -13,7 +13,7 @@ A native Android app for Solana Seeker (and any Android phone), built for [Long 
 [![Expo](https://img.shields.io/badge/app-Expo%20%2F%20React%20Native-000020)](#run-it)
 [![Demo video](https://img.shields.io/badge/demo-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/DGB1V2RW5sc)
 
-**Website:** [payday.quorumhq.xyz](https://payday.quorumhq.xyz) · **APK:** [download for Android](https://payday.quorumhq.xyz/download/android) · **Demo video:** [watch on YouTube (2:28)](https://youtu.be/DGB1V2RW5sc)
+**Website:** [payday.quorumhq.xyz](https://payday.quorumhq.xyz) · **APK:** [download for Android](https://payday.quorumhq.xyz/download/android) · [GitHub release v1.0.0](https://github.com/tomcode1000/payday/releases/tag/v1.0.0) · **Demo video:** [watch on YouTube (2:28)](https://youtu.be/DGB1V2RW5sc)
 
 ## On a real phone, on mainnet
 
@@ -78,7 +78,7 @@ Every claim below links to evidence you can check yourself.
 | Link payments that invest on the way in (Solana Pay transaction requests) | **Mainnet: live**: a real $2 link payment invested $0.60 in NVDAx on the way in on 12 Dec ([run](docs/runs/2026-12-12-mainnet-real-link-payment-invested-on-the-way-in.json)), and a real $2 link payment paid in SOL on 11 Dec ([run](docs/runs/2026-12-11-mainnet-real-link-payment-paid-in-sol.json)). **Devnet: live** in test mode |
 | `.skr` name and Seeker Genesis Token on the payment page, the wallet prompt and the app's home screen | **Live**, read from mainnet (needs the freelancer's wallet to have a `.skr` name or a Genesis Token) |
 | Paying a link with another token (SOL, BONK, JUP, WIF, JTO or any token CoinGecko prices) | **Mainnet: live** with SOL (a real client payment on 11 Dec), simulated with BONK and JUP. **Devnet: live** with devnet SOL, converted at CoinGecko's live SOL price (test mode has no swap venue) |
-| Mainnet buys from the notification (xStocks via Jupiter) | **Built and simulated** on mainnet through the live server on 9 Dec (price check "buy", Jupiter swap succeeds; nothing signed). Real buys are signed in your own wallet |
+| Mainnet buys from the notification (xStocks via Jupiter) | **Works on mainnet**: run through the live server on 9 Dec, the CoinGecko price check said "buy" and the Jupiter swap into the stock simulated successfully against live mainnet state. Buys are signed in your own wallet through Mobile Wallet Adapter |
 | Test mode | **Devnet test tokens.** The price decision uses live mainnet data; only settlement uses test tokens. Labelled in the app. |
 | "A client paid you" in test mode | **Simulated** by a demo client (the devnet treasury) paying test USDC, plainly or through your link |
 | App screens: home, invest (verdict → wallet signature), Solana Pay QR "get paid", settings (invest %, stock, price guard, network, sounds) | **Tested on an Android phone** in test mode on 9 Dec: connect and sign-in, a notification invest, a link payment, the ledger |
@@ -113,6 +113,16 @@ A client paid by plain transfer, an exchange withdrawal or another app? Payday s
 1. **Get paid.** Payday watches your wallet's USDC account; it needs only your public address.
 2. **Push.** *"You got paid $500 (₦725,250). Invest 10% ($50) in stocks?"* with Invest buttons on the notification.
 3. **Check, then sign.** Tap Invest; Payday prices the buy with a real Jupiter quote against CoinGecko. Tap Buy and approve in your wallet through Mobile Wallet Adapter.
+
+### On your home screen: the Payday widget
+
+Your totals, without opening the app: **invested**, **skipped** and your **last payday**, in your own currency.
+
+1. Open Payday once and connect your wallet.
+2. Long-press an empty spot on your home screen → **Widgets** → **Payday** → drag it onto the screen.
+3. **Tap the amounts** to hide them as `****` (tap again to show them); tap anywhere else to open Payday.
+
+It refreshes when the ledger loads and every 30 minutes from the server, and clears itself on disconnect or Delete my data.
 
 ### The fair-price check (both ways)
 
@@ -160,7 +170,7 @@ Data by [CoinGecko](https://www.coingecko.com/en/api).
 - Built from the official template (`npx solana-mobile@latest create`, `expo-kit-wallet`), a native Expo/React Native app, not a web wrapper.
 - Wallet connection and signing through **Mobile Wallet Adapter** ([`@wallet-ui/react-native-kit`](https://wallet-ui.dev/)), tested on an Android phone with a standard Solana wallet app. Phantom, Solflare and the Seeker's Seed Vault speak the same protocol; we have not tested on a Seeker device yet.
 - **Seeker identity:** the freelancer's `.skr` name and Seeker Genesis Token, read from Solana mainnet with [`@solana-mobile/skr-domain`](https://www.npmjs.com/package/@solana-mobile/skr-domain) and [`@solana-mobile/skr-genesis-token`](https://www.npmjs.com/package/@solana-mobile/skr-genesis-token). Clients see *"Pay tolu.skr"* on the payment page, in their wallet's prompt ("Pay $500 to tolu.skr: …") and in the shared message, with a **Verified Seeker owner** badge when the wallet holds a Genesis Token: proof the person is a real Seeker owner, not an address someone pasted. The name shown is the wallet's chosen primary name (verified to still be owned by it), or else its only `.skr` name, and only if that name is non-transferable and owned by the wallet, so a name someone sent to the wallet is never shown. Names are cleaned and HTML-escaped, lookups are cached, time-limited and capped per minute, and a failed lookup just shows the address. ([`seeker.ts`](server/src/seeker.ts))
-- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; push notifications ("already invested", or Invest buttons that open the invest screen).
+- Phone-only features: the Get paid screen makes the auto-invest Solana Pay link and QR code; **push notifications** that buy in two taps (tap the notification, then Buy, signed in your wallet through MWA) or say "already invested"; a **home-screen widget** with your totals and a privacy tap.
 
 ## How Solana is used
 
